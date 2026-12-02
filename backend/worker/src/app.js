@@ -31,6 +31,15 @@ import { rateLimitSummary } from "./middleware/rate-limit.js";
 // 順序重要：明確的路由在前，預留分類的萬用路由（/v1/<分類>/*）在最後
 const ROUTES = compile([healthRoute(), metaRoute(), ...adminRoutes(), ...launchRoutes(), ...playerRoutes(), ...reservedRoutes()]);
 
+const PREVIEW_PREFIX = "/v1/admin-preview";
+const PREVIEW_ADMIN_ROUTES = new Set([
+  "/v1/admin/whoami", "/v1/admin/activity", "/v1/admin/players/search",
+  "/v1/admin/players/:playerId/overview", "/v1/admin/scores", "/v1/admin/scores/:submissionId",
+  "/v1/admin/wallet/:playerId/ledger", "/v1/admin/collections/:playerId",
+  "/v1/admin/audits", "/v1/admin/collection-audits", "/v1/admin/launch",
+  "/v1/admin/exports/collections.csv", "/v1/admin/exports/scores.csv", "/v1/admin/exports/ledger.csv",
+]);
+
 /**
  * @param {object} [deps] 測試時注入：fetch、jwks、now、logSink
  */
@@ -69,17 +78,30 @@ export function createApp(deps = {}) {
       const requestId = newRequestId();
       const cfg = readConfig(env);
       const url = new URL(request.url);
+      const preview = url.pathname === PREVIEW_PREFIX || url.pathname.startsWith(PREVIEW_PREFIX + "/");
       const logger = createLogger({ requestId, release: RELEASE }, deps.logSink || console);
       const ctx = { request, env, cfg, requestId, logger, url, params: {}, client: null, admin: null, now: deps.now };
-      ctx.firebase = firebaseFactory(env, cfg, logger);
+      const getFirebase = firebaseFactory(env, cfg, logger);
+      ctx.firebase = preview ? () => {
+        const db = getFirebase();
+        return Object.freeze({ get: db.get.bind(db) });
+      } : getFirebase;
 
       let response;
       try {
+        if (preview && (cfg.serviceEnv !== "production" || env.ADMIN_READONLY_PREVIEW !== "on"
+            || (request.method !== "GET" && request.method !== "OPTIONS"))) {
+          throw new ApiError("FORBIDDEN");
+        }
         if (request.method === "OPTIONS") {
           response = handlePreflight(request, cfg);
         } else {
           assertOriginAllowed(request, cfg);
-          const { route, params } = resolve(ROUTES, request.method, url.pathname);
+          const path = preview ? url.pathname.slice(PREVIEW_PREFIX.length) : url.pathname;
+          const { route, params } = resolve(ROUTES, request.method, path);
+          if (preview && (route.auth !== "admin" || !PREVIEW_ADMIN_ROUTES.has(route.path))) {
+            throw new ApiError("FORBIDDEN");
+          }
           ctx.params = params;
           ctx.client = parseClientInfo(request);
 
@@ -97,6 +119,7 @@ export function createApp(deps = {}) {
       }
 
       response = withCors(response, request, cfg);
+      if (preview) response.headers.set("cache-control", "private, no-store");
       response.headers.set("x-request-id", requestId);
       logger.info("request", {
         method: request.method,

@@ -12,12 +12,13 @@
  *  - 登入狀態只在記憶體（inMemoryPersistence）
  *  - 所有資料用 textContent 顯示（不把伺服器資料當成 HTML）
  */
-const EXPECTED_PROJECT_ID = "balloon-v-universe-staging";
-const API_BASE = "https://balloon-v-universe-api-staging.vashyang1120.workers.dev";
+let EXPECTED_PROJECT_ID = "balloon-v-universe-staging";
+let API_BASE = "https://balloon-v-universe-api-staging.vashyang1120.workers.dev";
 let FIREBASE_WEB_CONFIG;
 
 const preview = new URLSearchParams(location.search).get("demo") === "1";
 const demo = preview ? import("./demo.js") : null;
+const liveReadOnly = !demo && new URLSearchParams(location.search).get("preview") === "readonly";
 const SDK = "https://www.gstatic.com/firebasejs/10.14.1";
 const $ = (id) => document.getElementById(id);
 const GAME = { tetris: "方塊", rhythm: "節奏", quiz: "問答", adventure: "派對島" };
@@ -32,6 +33,7 @@ function fmt(t) { if (!t) return ""; const d = new Date(t); return isNaN(d) ? St
 function cell(tr, text, cls) { const td = document.createElement("td"); td.textContent = text == null ? "" : String(text); if (cls) td.className = cls; tr.appendChild(td); return td; }
 
 async function api(method, path, body, { raw = false } = {}) {
+  if (liveReadOnly && method !== "GET") throw new Error("正式資料預覽只開放讀取");
   if (method !== "GET" && !path.startsWith("/v1/admin/dashboard-test/")) throw new Error("整合測試版僅開放隔離頭像操作");
   if (demo) {
     if (raw) throw new Error("合成資料預覽未提供 CSV");
@@ -594,7 +596,7 @@ async function onUser(user) {
   try {
     const me = await api("GET", "/v1/admin/whoami");
     if (me.uid !== user.uid) throw new Error("伺服器回應不一致");
-    setStatus("authStatus", "ok", "✅ 伺服器確認：你是遊戲宇宙管理員");
+    setStatus("authStatus", "ok", liveReadOnly ? "已驗證管理員 · 正式資料唯讀預覽" : "✅ 伺服器確認：你是遊戲宇宙管理員");
     show("adminArea", true);
     loadActivity(); search(); loadAudits(); launchStatus(); loadCollAudits();
   } catch (e) { show("adminArea", false); setStatus("authStatus", "bad", "⛔ " + e.message); }
@@ -641,17 +643,33 @@ async function start() {
     loadActivity(); loadCollAudits();
     return;
   }
-  if (location.origin !== "https://balloon-v-universe-staging.pages.dev") {
-    setStatus("authStatus", "warn", "管理員登入只在隔離測試站提供");
-    return;
-  }
-  try {
-    const response = await fetch("./staging-firebase-config.json", { cache: "no-store" });
-    if (!response.ok) throw new Error("missing staging configuration");
-    FIREBASE_WEB_CONFIG = await response.json();
-  } catch {
-    setStatus("authStatus", "bad", "隔離測試站尚未設定 Firebase 網頁應用程式");
-    return;
+  if (liveReadOnly) {
+    if (location.origin !== "https://vashyang1120.github.io") {
+      setStatus("authStatus", "bad", "正式唯讀預覽只能在既有正式登入網域使用");
+      return;
+    }
+    try {
+      const production = await import("../../admin-test/firebase-config.js");
+      FIREBASE_WEB_CONFIG = production.FIREBASE_WEB_CONFIG;
+      EXPECTED_PROJECT_ID = production.EXPECTED_PROJECT_ID;
+      API_BASE = production.API_BASE + "/v1/admin-preview";
+    } catch {
+      setStatus("authStatus", "bad", "無法讀取既有正式登入設定");
+      return;
+    }
+  } else {
+    if (location.origin !== "https://balloon-v-universe-staging.pages.dev") {
+      setStatus("authStatus", "warn", "管理員登入只在隔離測試站提供");
+      return;
+    }
+    try {
+      const response = await fetch("./staging-firebase-config.json", { cache: "no-store" });
+      if (!response.ok) throw new Error("missing staging configuration");
+      FIREBASE_WEB_CONFIG = await response.json();
+    } catch {
+      setStatus("authStatus", "bad", "隔離測試站尚未設定 Firebase 網頁應用程式");
+      return;
+    }
   }
   if (!FIREBASE_WEB_CONFIG || FIREBASE_WEB_CONFIG.projectId !== EXPECTED_PROJECT_ID || FIREBASE_WEB_CONFIG.authDomain !== EXPECTED_PROJECT_ID + ".firebaseapp.com") { setStatus("authStatus", "bad", "Firebase 網頁設定必須屬於隔離測試專案"); return; }
   try {

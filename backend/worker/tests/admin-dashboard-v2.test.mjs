@@ -68,5 +68,23 @@ test("Worker protects dashboard activity and refuses staging writes with misboun
   assert.equal((await request(activity, token("local-admin", "balloon-v-universe"))).status, 401);
   assert.equal((await request("/v1/admin/whoami", token("local-admin"))).status, 200);
   assert.equal((await request(grant, token("local-admin"), "POST")).status, 403);
+  const root = "/v1/admin-preview";
+  const production = { ...env, SERVICE_ENV: "production", ADMIN_READONLY_PREVIEW: "on" };
+  const jwt = token("local-admin");
+  const browser = (path, method = "GET", auth = jwt, bindings = production) =>
+    app.fetch(new Request("https://worker.test" + root + path, {
+      method, headers: auth ? { authorization: "Bearer " + auth } : {},
+    }), bindings);
+  assert.equal((await browser("/v1/admin/whoami")).status, 200);
+  assert.equal((await browser("/v1/admin/whoami", "GET", "")).status, 401);
+  assert.equal((await browser("/v1/admin/whoami", "GET", token("regular-user"))).status, 403);
+  assert.equal((await browser("/v1/admin/whoami", "GET", jwt, { ...production, ADMIN_READONLY_PREVIEW: "off" })).status, 403);
+  assert.equal((await browser("/v1/admin/whoami", "GET", jwt, { ...production, SERVICE_ENV: "staging" })).status, 403);
+  for (const method of ["POST", "PATCH", "PUT", "DELETE", "HEAD"]) {
+    assert.equal((await browser("/v1/admin/whoami", method)).status, 403);
+  }
+  assert.equal((await browser("/v1/admin/collections/p_aaaaaaaaaaaaaaaaaaaa/avatars", "POST")).status, 403);
+  assert.equal((await browser("/v1/leaderboards")).status, 403);
+  assert.equal((await browser("/v1/admin/whoami")).headers.get("cache-control"), "private, no-store");
   assert.equal(outbound, 0);
 });
