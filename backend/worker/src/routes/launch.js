@@ -48,6 +48,7 @@ import { OFFICIAL_GAME_IDS } from "../launch/game-rules.js";
 import { REWARD_RULES } from "../launch/wallet-service.js";
 import { namespaceFor, namespacedDb, TRIAL_ROOT } from "../launch/namespace.js";
 import { publicCatalog, TITLE_CATALOG, AVATAR_CATALOG, AVATARS_BY_KEY } from "../launch/collection-catalog.js";
+import { RECORD_LIMIT, taipeiRange, summarizeActivity } from "../launch/admin-activity.js";
 import { normalizeDisplayId } from "../players/id-rules.js";
 
 const MAX_BODY = 8 * 1024;
@@ -353,6 +354,30 @@ export function launchRoutes() {
 
     /* ---------- 管理員 ---------- */
     {
+      method: "GET", path: "/v1/admin/activity", auth: "admin", summary: "台灣時間玩家遊玩活動",
+      handler: async (ctx) => {
+        const q = ctx.url.searchParams;
+        const range = taipeiRange(q.get("from"), q.get("to"));
+        const gameId = q.get("gameId") || undefined;
+        if (!range) throw new ApiError("VALIDATION_FAILED", { message: "請選擇有效的日期區間（最多 366 天）" });
+        if (gameId && !OFFICIAL_GAME_IDS.includes(gameId)) throw new ApiError("UNKNOWN_GAME");
+        const db = lazyDb(ctx);
+        const bounded = { orderBy: "$key", limitToFirst: RECORD_LIMIT + 1 };
+        const [sessions, scores] = await Promise.all([db.get("sessions", bounded), db.get("scores", bounded)]);
+        if ([sessions, scores].some((records) => Object.keys(records || {}).length > RECORD_LIMIT)) {
+          return ok(ctx, { unavailable: "歷史資料量超過此測試版查詢上限，需新增時間索引後才能完整顯示。", mode: ctx.cfg.scoresMode });
+        }
+        const players = (await ctx.firebase().get("players", bounded)) || {};
+        if (Object.keys(players).length > RECORD_LIMIT) {
+          return ok(ctx, { unavailable: "玩家資料量超過此測試版查詢上限。", mode: ctx.cfg.scoresMode });
+        }
+        const activity = summarizeActivity(sessions || {}, scores || {}, {
+          ...range, gameId, player: (id) => Object.hasOwn(players, id) && players[id]?.profile?.status !== "deleted" ? players[id]?.profile : null,
+        });
+        return ok(ctx, { ...activity, mode: ctx.cfg.scoresMode, environment: ctx.cfg.serviceEnv });
+      },
+    },
+    {
       method: "GET", path: "/v1/admin/scores", auth: "admin", summary: "成績紀錄查詢",
       handler: async (ctx) => {
         const q = ctx.url.searchParams;
@@ -472,6 +497,11 @@ export function launchRoutes() {
         const view = await svc(ctx).collections.get(pid, profile);
         const raw = (await lazyDb(ctx).get(`collections/${pid}`)) || {};
         return ok(ctx, { ...view, displayId: profile.displayId, sources: { titles: raw.titles || {}, avatars: raw.avatars || {} },
+          operationsTestEnabled: ctx.cfg.serviceEnv === "staging",
+          dashboardCatalog: AVATAR_CATALOG.map(({ avatarKey, name, image, unlock, conditionText, visibility }) => ({
+            avatarKey, name, image: visibility === "private" ? null : image, unlock, conditionText, visibility,
+            owned: Object.hasOwn(raw.avatars || {}, avatarKey),
+          })),
           adminAvatars: AVATAR_CATALOG.filter((a) => a.unlock === "admin").map((a) => ({ avatarKey: a.avatarKey, name: a.name, private: a.visibility === "private", owned: !!(raw.avatars && raw.avatars[a.avatarKey]) })) });
       },
     },
@@ -482,6 +512,18 @@ export function launchRoutes() {
         const body = await readJson(ctx.request, 1024);
         const profile = await profileOf(ctx, pid);
         return ok(ctx, await svc(ctx).collections.adminAvatar(pid, profile, { avatarKey: body && body.avatarKey, action: body && body.action, note: body && body.note }, ctx.admin));
+      },
+    },
+    {
+      method: "POST", path: "/v1/admin/dashboard-test/collections/:playerId/avatars", auth: "admin", summary: "隔離環境頭像發放／收回",
+      handler: async (ctx) => {
+        if (ctx.cfg.serviceEnv !== "staging") throw new ApiError("FORBIDDEN");
+        const pid = playerParam(ctx);
+        const body = await readJson(ctx.request, 1024);
+        const profile = await profileOf(ctx, pid);
+        return ok(ctx, await svc(ctx).collections.adminAvatar(pid, profile, {
+          avatarKey: body?.avatarKey, action: body?.action, note: body?.note,
+        }, ctx.admin));
       },
     },
     {
