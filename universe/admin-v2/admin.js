@@ -12,7 +12,9 @@
  *  - 登入狀態只在記憶體（inMemoryPersistence）
  *  - 所有資料用 textContent 顯示（不把伺服器資料當成 HTML）
  */
-import { FIREBASE_WEB_CONFIG, API_BASE, EXPECTED_PROJECT_ID } from "../../admin-test/firebase-config.js";
+const EXPECTED_PROJECT_ID = "balloon-v-universe-staging";
+const API_BASE = "https://balloon-v-universe-api-staging.vashyang1120.workers.dev";
+let FIREBASE_WEB_CONFIG;
 
 const preview = new URLSearchParams(location.search).get("demo") === "1";
 const demo = preview ? import("./demo.js") : null;
@@ -170,7 +172,9 @@ async function playerSearch(exact) {
   if (exact && !PID.test(q)) { setStatus("pSearchStatus", "bad", "playerId 格式不正確（p_ 加 20 碼）"); return; }
   setStatus("pSearchStatus", "", "搜尋中…");
   try {
-    const d = await api("GET", "/v1/admin/players/search?q=" + enc(q));
+    const args = new URLSearchParams({ q, gameId: exact ? "" : $("playerGame").value, sort: exact ? "" : $("playerSort").value });
+    const d = await api("GET", "/v1/admin/players/search?" + args);
+    if (d.unavailable) { setStatus("pSearchStatus", "warn", d.unavailable); return; }
     if (!d.rows.length) { setStatus("pSearchStatus", "warn", `找不到「${q}」。請確認玩家 ID 的寫法（中文、英文大小寫、數字），或改用進階搜尋輸入完整 playerId。`); return; }
     const same = d.rows.filter((r) => r.displayId === d.rows[0].displayId).length;
     setStatus("pSearchStatus", "ok", `找到 ${d.total} 位玩家${d.truncated ? `（只顯示前 ${d.rows.length} 位，請輸入更完整的 ID）` : ""}` +
@@ -186,9 +190,9 @@ function resultCard(r) {
   const i2 = document.createElement("img"); i2.className = "ava"; i2.alt = "展示頭像"; setImg(i2, r.displayAvatarImage, r.baseAvatarImage);
   const t = document.createElement("span"); t.className = "t";
   const n = document.createElement("b"); n.textContent = r.displayId;
-  const s1 = document.createElement("small"); s1.textContent = `身份頭像 ${r.baseAvatarKey}｜展示 ${r.displayAvatarName || r.displayAvatarKey}`;
+  const s1 = document.createElement("small"); s1.textContent = r.displayAvatarName ? "展示頭像 " + r.displayAvatarName : "身份／展示頭像";
   const s2 = document.createElement("small"); s2.textContent = "稱號：" + (r.titleName || "未裝備");
-  const s3 = document.createElement("small"); s3.textContent = r.playerId + (r.createdAt ? "｜建立 " + fmt(r.createdAt) : "");
+  const s3 = document.createElement("small"); s3.textContent = [r.createdAt ? "建立 " + fmt(r.createdAt) : "", r.lastActivity ? "最近活動 " + fmt(r.lastActivity) : ""].filter(Boolean).join(" · ");
   t.append(n, s1, s2, s3); b.append(i1, i2, t);
   b.classList.toggle("sel", r.playerId === sel.playerId);
   b.addEventListener("click", () => selectPlayer(r));
@@ -199,6 +203,8 @@ function resultCard(r) {
 function resetPanel() {
   ["pBasicTable", "pBestTable", "pScoreTable", "pLedgerTable", "pCollTable", "pAuditTable"].forEach(clearBody);
   $("avatarCards").replaceChildren();
+  $("advancedPlayerId").textContent = "";
+  $("personalActivity").replaceChildren();
   $("pSummary").querySelectorAll("[data-k]").forEach((el) => { el.textContent = "…"; });
   $("pCollEquipped").textContent = ""; $("pGNote").value = "";
   setImg($("pBaseImg"), ""); setImg($("pDispImg"), "");
@@ -214,6 +220,7 @@ function selectPlayer(row) {
   resetPanel();
   show("playerPanel", true);
   fillSummary(row);
+  renderPersonalActivity();
   refreshPlayer();
   $("playerPanel").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -238,11 +245,12 @@ async function loadOverview() {
     const o = await api("GET", `/v1/admin/players/${enc(pid)}/overview`);
     if (!live(t) || !lastSeq("overview", n)) return;
     sel.overview = o;
+    $("advancedPlayerId").textContent = o.playerId;
     fillSummary(o);
     show("pTrialTag", o.mode === "trial");
     setStatus("pPanelStatus", o.mode === "trial" ? "warn" : "ok", (o.mode === "trial" ? "🧪 試營運資料（資料位置 trial/）：" : "") + `已選擇「${o.displayId}」。下面所有分頁與管理操作都使用這位玩家，不需要再輸入 playerId。`);
     const tb = tbody("pBasicTable"); tb.textContent = "";
-    [["玩家 ID", o.displayId], ["playerId", o.playerId], ["身份頭像（固定不變）", o.baseAvatarKey], ["目前展示頭像", `${o.displayAvatarName || ""}（${o.displayAvatarKey}）`],
+    [["玩家 ID", o.displayId], ["目前展示頭像", o.displayAvatarName || "身份頭像"],
       ["目前稱號", o.titleName || "未裝備"], ["建立時間", fmt(o.createdAt)], ["V幣餘額", `${o.wallet.balance}（${o.wallet.transactions} 筆交易）`],
       ["成績", `共 ${o.scores.total} 筆：已接受 ${o.scores.accepted}、待審核 ${o.scores.pending_review}、已拒絕 ${o.scores.rejected}`],
       ["各遊戲成績筆數", Object.entries(o.scores.byGame || {}).map(([g, n]) => `${GAME[g] || g} ${n}`).join("、") || "無"],
@@ -425,8 +433,21 @@ async function openPlayerById(pid) {
 async function loadCollAudits() {
   const tb = tbody("collAuditTable"); tb.textContent = "";
   try {
-    const d = await api("GET", "/v1/admin/collection-audits");
-    d.rows.forEach((x) => { const tr = document.createElement("tr"); [fmt(x.at), x.action === "grant" ? "發放" : "收回", x.avatarKey, x.playerId, x.note].forEach((v, i) => cell(tr, v, i === 4 ? "wrap" : "")); tb.appendChild(tr); });
+    const d = await api("GET", "/v1/admin/collection-audits?dashboard=2");
+    for (const x of d.rows) {
+      const tr = document.createElement("tr");
+      cell(tr, fmt(x.at)); cell(tr, x.action === "grant" ? "發放" : "收回");
+      const target = cell(tr, x.avatarName || x.avatarKey);
+      if (x.avatarImage) target.prepend(avatarImage(x.avatarImage, x.avatarName));
+      const player = cell(tr, "");
+      if (x.baseAvatarImage) player.append(avatarImage(x.baseAvatarImage, "身份頭像"));
+      const button = document.createElement("button"); button.type = "button"; button.className = "secondary";
+      button.textContent = x.playerName || "歷史玩家名稱未對應";
+      button.addEventListener("click", () => openPlayerById(x.playerId));
+      player.append(button);
+      if (!x.playerName) { const code = document.createElement("code"); code.textContent = x.playerId; player.append(code); }
+      cell(tr, x.note, "wrap"); tb.append(tr);
+    }
   } catch { /* 略過 */ }
 }
 
@@ -494,21 +515,40 @@ function renderActivity() {
       const image = avatarImage(`../../assets/avatars/base/${row.baseAvatarKey}.png`, "身份頭像");
       image.className = "ava"; image.loading = "lazy"; identity.append(image);
     }
+    if (row.displayAvatarImage) {
+      const image = avatarImage(row.displayAvatarImage, "目前展示頭像");
+      image.className = "ava"; image.loading = "lazy"; identity.append(image);
+    }
     const link = document.createElement("button"); link.type = "button"; link.className = "secondary";
     link.textContent = row.name || "歷史玩家名稱未對應";
     link.addEventListener("click", () => openPlayerById(row.playerId));
     identity.append(link);
     cell(tr, GAME[row.gameId] || row.gameId);
-    cell(tr, row.kind === "started" ? (row.hasCompletion ? "開始遊戲" : "開始 · 無完成紀錄")
+    cell(tr, row.kind === "started" ? (row.hasCompletion ? "開始遊戲" : "未完成 · 無完成紀錄")
       : row.kind === "rejected" ? "成績提交遭拒" : "完成提交 · " + (STATUS[row.status] || row.status));
     cell(tr, row.mode || "—"); cell(tr, row.score ?? "—"); cell(tr, row.elapsedSec == null ? "—" : row.elapsedSec + " 秒");
     tb.append(tr);
   }
 }
+function renderPersonalActivity() {
+  const list = $("personalActivity");
+  list.replaceChildren();
+  if (!sel.playerId) return;
+  const rows = activityRows.filter((row) => row.playerId === sel.playerId);
+  if (!rows.length) list.textContent = "所選日期與遊戲篩選下沒有可用活動。";
+  for (const row of rows.slice(0, 50)) {
+    const item = document.createElement("li");
+    const activity = row.kind === "started" ? (row.hasCompletion ? "開始" : "未完成") : row.kind === "rejected" ? "提交遭拒" : "完成提交";
+    item.textContent = [fmt(row.time), GAME[row.gameId], activity, row.mode, row.score == null ? "" : "得分 " + row.score].filter(Boolean).join(" · ");
+    list.append(item);
+  }
+}
+
 async function loadActivity() {
   const request = ++activityRequest;
   activityRows = []; renderActivity();
-  $("activityStarts").textContent = $("activityFinishes").textContent = "—";
+  for (const id of ["activityStarts", "activityFinishes", "activityParticipants", "activityJoined"]) $(id).textContent = "—";
+  renderPersonalActivity();
   $("activityRanking").replaceChildren();
   setStatus("activityStatus", "", "讀取中…");
   try {
@@ -520,11 +560,14 @@ async function loadActivity() {
       return;
     }
     activityRows = data.rows;
+    $("activityParticipants").textContent = data.participantCount ?? "—";
+    $("activityJoined").textContent = data.joined ?? "缺少資料";
+    renderPersonalActivity();
     const counts = Object.entries(data.counts).sort((a, b) => b[1].started - a[1].started || a[0].localeCompare(b[0]));
     $("activityStarts").textContent = counts.reduce((n, [, c]) => n + c.started, 0);
     $("activityFinishes").textContent = counts.reduce((n, [, c]) => n + c.completed, 0);
     for (const [game, c] of counts) {
-      const li = document.createElement("li"); li.textContent = `${GAME[game]}　開始 ${c.started} 場 · 完成提交 ${c.completed} 筆`;
+      const li = document.createElement("li"); li.textContent = `${GAME[game]}　${data.playersByGame?.[game] ?? "—"} 人 · 開始 ${c.started} 場 · 完成提交 ${c.completed} 筆`;
       $("activityRanking").append(li);
     }
     setStatus("activityStatus", "ok", `${data.demo ? "合成資料 · " : data.environment === "staging" ? "隔離測試資料 · " : ""}台灣時間 · 共 ${activityRows.length} 筆活動（列表最多顯示 250 筆）`);
@@ -588,7 +631,19 @@ async function start() {
     loadActivity(); loadCollAudits();
     return;
   }
-  if (!FIREBASE_WEB_CONFIG || FIREBASE_WEB_CONFIG.projectId !== EXPECTED_PROJECT_ID) { setStatus("authStatus", "bad", "Firebase 網頁設定不是 balloon-v-universe 專案"); return; }
+  if (location.origin !== "https://balloon-v-universe-staging.pages.dev") {
+    setStatus("authStatus", "warn", "管理員登入只在隔離測試站提供");
+    return;
+  }
+  try {
+    const response = await fetch("./staging-firebase-config.json", { cache: "no-store" });
+    if (!response.ok) throw new Error("missing staging configuration");
+    FIREBASE_WEB_CONFIG = await response.json();
+  } catch {
+    setStatus("authStatus", "bad", "隔離測試站尚未設定 Firebase 網頁應用程式");
+    return;
+  }
+  if (!FIREBASE_WEB_CONFIG || FIREBASE_WEB_CONFIG.projectId !== EXPECTED_PROJECT_ID || FIREBASE_WEB_CONFIG.authDomain !== EXPECTED_PROJECT_ID + ".firebaseapp.com") { setStatus("authStatus", "bad", "Firebase 網頁設定必須屬於隔離測試專案"); return; }
   try {
     const appMod = await import(`${SDK}/firebase-app.js`);
     sdk = await import(`${SDK}/firebase-auth.js`);

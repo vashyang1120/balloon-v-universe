@@ -53,15 +53,18 @@ export async function demoApi(method, path, body) {
       return { rows: [], counts: {}, environment: "staging", mode: "on", demo: true };
     }
     const clock = Date.now();
-    const base = { playerId: players[0].playerId, name: players[0].displayId, baseAvatarKey: players[0].baseAvatarKey, gameId: "rhythm" };
+    const base = { playerId: players[0].playerId, name: players[0].displayId, displayAvatarImage: players[0].displayAvatarImage, baseAvatarKey: players[0].baseAvatarKey, gameId: "rhythm" };
     return { rows: [{ ...base, time: clock, kind: "completed", score: 3200, status: "accepted", elapsedSec: 31 },
       { ...base, time: clock - 31000, kind: "started", hasCompletion: true }],
-      counts: { rhythm: { started: 1, completed: 1 } }, environment: "staging", mode: "on" };
+      participantCount: 1, playersByGame: { rhythm: 1 }, counts: { rhythm: { started: 1, completed: 1 } }, environment: "staging", mode: "on" };
   }
   if (route.endsWith("/collection-audits")) {
     const filter = u.searchParams.get("playerId");
     const rows = Object.entries(state).filter(([key]) => !filter || filter === key).flatMap(([, value]) => value.audits || []);
-    return { rows };
+    return { rows: rows.map((row) => {
+      const player = players.find((item) => item.playerId === row.playerId);
+      return { ...row, playerName: player?.displayId, baseAvatarImage: player?.baseAvatarImage, avatarName: catalog[1].name, avatarImage: catalog[1].image };
+    }) };
   }
   if (route.endsWith("/launch")) return { scoresMode: "on", rewardsMode: "off" };
   return { rows: [], ledger: [], balance: 0 };
