@@ -602,7 +602,7 @@ async function start() {
   $("btnAudits").addEventListener("click", loadAudits);
   $("btnCsvScores").addEventListener("click", () => { let q = ""; try { q = query(); } catch (e) { setStatus("listStatus", "bad", e.message); return; } download("/v1/admin/exports/scores.csv?" + q, "scores.csv", "listStatus"); });
   $("btnCsvLedger").addEventListener("click", () => { const pid = $("wPlayer").value.trim(); if (pid && !PID.test(pid)) { setStatus("ledgerStatus", "bad", "playerId 格式不正確"); return; } download("/v1/admin/exports/ledger.csv" + (pid ? "?playerId=" + encodeURIComponent(pid) : ""), "ledger.csv", "ledgerStatus"); });
-  $("btnCsvColl").addEventListener("click", () => download("/v1/admin/exports/collections.csv", "collections.csv", "collStatus"));   // 全體：不帶目前玩家
+  $("btnCsvColl").addEventListener("click", () => download("/v1/admin/exports/collections.csv?format=dashboard-v2", "collections.csv", "collStatus"));   // 全體：不帶目前玩家
   $("btnCollAudits").addEventListener("click", loadCollAudits);
   // A. 玩家管理中心
   $("btnPSearch").addEventListener("click", () => playerSearch(false));
@@ -617,7 +617,7 @@ async function start() {
   $("btnPBackfill").addEventListener("click", backfill);
   $("btnPCsvScores").addEventListener("click", () => { if (sel.playerId) download("/v1/admin/exports/scores.csv?" + playerScoreQuery(), `scores-${sel.playerId}.csv`, "pScoreStatusMsg"); });
   $("btnPCsvLedger").addEventListener("click", () => { if (sel.playerId) download("/v1/admin/exports/ledger.csv?playerId=" + enc(sel.playerId), `ledger-${sel.playerId}.csv`, "pLedgerStatus"); });
-  $("btnPCsvColl").addEventListener("click", () => { if (sel.playerId) download("/v1/admin/exports/collections.csv?playerId=" + enc(sel.playerId), `collections-${sel.playerId}.csv`, "pCollStatus"); });
+  $("btnPCsvColl").addEventListener("click", () => { if (sel.playerId) download("/v1/admin/exports/collections.csv?format=dashboard-v2&playerId=" + enc(sel.playerId), `collections-${sel.playerId}.csv`, "pCollStatus"); });
   $("btnSelftest").addEventListener("click", selftest);
   $("btnPurge").addEventListener("click", purge);
   $("btnLogin").addEventListener("click", async () => {

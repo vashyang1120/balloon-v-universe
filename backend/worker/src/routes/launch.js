@@ -591,14 +591,19 @@ export function launchRoutes() {
           for (const t of Object.values((c && c.titles) || {})) rows.push({ playerId: pid, kind: "title", key: t.titleKey, gameId: t.gameId, unlockedAt: iso(t.unlockedAt), sourceType: t.source && t.source.type, sourceSubmissionId: t.source && t.source.submissionId, equipped: c.equipped && c.equipped.titleKey === t.titleKey ? "yes" : "" });
           for (const a of Object.values((c && c.avatars) || {})) rows.push({ playerId: pid, kind: "avatar", key: a.avatarKey, gameId: a.source && a.source.gameId, unlockedAt: iso(a.unlockedAt), sourceType: a.source && a.source.type, sourceSubmissionId: a.source && a.source.submissionId, equipped: c.equipped && c.equipped.displayAvatarKey === a.avatarKey ? "yes" : "" });
         }
-        const players = only ? { [only]: { profile: await ctx.firebase().get(`players/${only}/profile`) } } : (await ctx.firebase().get("players")) || {};
-        for (const row of rows) {
-          row.playerName = Object.hasOwn(players, row.playerId) ? players[row.playerId]?.profile?.displayId : null;
-          row.gameName = Object.hasOwn(GAMES, row.gameId) ? GAMES[row.gameId] : null;
-          row.avatarName = row.kind === "avatar" && Object.hasOwn(AVATARS_BY_KEY, row.key) ? AVATARS_BY_KEY[row.key].name : null;
+        const columns = ["playerId", "kind", "key", "gameId", "unlockedAt", "sourceType", "sourceSubmissionId", "equipped"];
+        const dashboard = ctx.url.searchParams.get("format") === "dashboard-v2";
+        if (dashboard && rows.length) {
+          const players = only ? { [only]: { profile: await ctx.firebase().get(`players/${only}/profile`) } } : (await ctx.firebase().get("players")) || {};
+          for (const row of rows) {
+            row.playerName = Object.hasOwn(players, row.playerId) ? players[row.playerId]?.profile?.displayId : null;
+            row.gameName = Object.hasOwn(GAMES, row.gameId) ? GAMES[row.gameId] : null;
+            row.avatarName = row.kind === "avatar" && Object.hasOwn(AVATARS_BY_KEY, row.key) ? AVATARS_BY_KEY[row.key].name : null;
+          }
         }
-        rows.sort((a, b) => (a.unlockedAt || "").localeCompare(b.unlockedAt || ""));
-        return csvResponse(`collections-${only ? only + "-" : ""}${taipeiDateKey()}.csv`, toCsv(["playerId", "kind", "key", "gameId", "unlockedAt", "sourceType", "sourceSubmissionId", "equipped", "playerName", "gameName", "avatarName"], rows));
+        if (dashboard) columns.push("playerName", "gameName", "avatarName");
+        rows.sort((a, b) => (a.unlockedAt < b.unlockedAt ? -1 : 1));
+        return csvResponse(`collections-${only ? only + "-" : ""}${taipeiDateKey()}.csv`, toCsv(columns, rows));
       },
     },
     {
