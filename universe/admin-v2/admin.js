@@ -354,7 +354,7 @@ function renderAvatarCards(collection, pid, t) {
     const rule = document.createElement("p"); rule.textContent = x.conditionText;
     if (x.image) card.append(avatarImage(x.image, x.name));
     card.append(name, status, rule);
-    if (collection.operationsTestEnabled && x.unlock === "admin" && x.visibility === "public") {
+    if (collection.operationsTestEnabled && x.unlock === "admin") {
       const button = document.createElement("button"); button.type = "button";
       button.textContent = x.owned ? "收回" : "發放";
       button.addEventListener("click", () => confirmAvatar(pid, t, x));
@@ -379,7 +379,12 @@ function confirmAvatar(pid, t, avatar) {
   const action = avatar.owned ? "revoke" : "grant";
   const dialog = $("avatarConfirm");
   $("avatarConfirmTitle").textContent = `${action === "grant" ? "發放" : "收回"}「${avatar.name}」｜${player.displayId}`;
-  $("avatarConfirmImages").replaceChildren(avatarImage(player.baseAvatarImage, "玩家身份頭像"), avatarImage(avatar.image, avatar.name));
+  $("avatarConfirmImages").replaceChildren(avatarImage(player.baseAvatarImage, "玩家身份頭像"));
+  if (avatar.image) $("avatarConfirmImages").append(avatarImage(avatar.image, avatar.name));
+  else if (avatar.visibility === "private") {
+    const label = document.createElement("p"); label.textContent = "私人頭像。授權後才顯示圖片。";
+    $("avatarConfirmImages").append(label);
+  }
   dialog.returnValue = "";
   dialog.addEventListener("close", () => {
     if (dialog.returnValue === "confirm" && guard(pid, t)) grantAvatar(pid, t, avatar.avatarKey, action);
@@ -430,10 +435,15 @@ async function openPlayerById(pid) {
 }
 
 /* ---------- 全體收藏發放紀錄 ---------- */
+let auditRequest = 0;
 async function loadCollAudits() {
+  const request = ++auditRequest;
   const tb = tbody("collAuditTable"); tb.textContent = "";
   try {
-    const d = await api("GET", "/v1/admin/collection-audits?dashboard=2");
+    const query = new URLSearchParams({ dashboard: "2", q: $("auditQuery").value.trim(), action: $("auditAction").value, kind: $("auditKind").value, from: $("auditFrom").value, to: $("auditTo").value });
+    const d = await api("GET", "/v1/admin/collection-audits?" + query);
+    if (request !== auditRequest) return;
+    $("auditResults").textContent = d.rows.length === 500 ? "顯示符合條件的最近 500 筆" : `共 ${d.rows.length} 筆`;
     for (const x of d.rows) {
       const tr = document.createElement("tr");
       cell(tr, fmt(x.at)); cell(tr, x.action === "grant" ? "發放" : "收回");
@@ -448,7 +458,7 @@ async function loadCollAudits() {
       if (!x.playerName) { const code = document.createElement("code"); code.textContent = x.playerId; player.append(code); }
       cell(tr, x.note, "wrap"); tb.append(tr);
     }
-  } catch { /* 略過 */ }
+  } catch (error) { if (request === auditRequest) $("auditResults").textContent = error.message; }
 }
 
 /* ---------- v0.3.1 正式寫入狀態、真實資料庫自我檢查、試營運清除 ---------- */
@@ -603,7 +613,7 @@ async function start() {
   $("btnCsvScores").addEventListener("click", () => { let q = ""; try { q = query(); } catch (e) { setStatus("listStatus", "bad", e.message); return; } download("/v1/admin/exports/scores.csv?" + q, "scores.csv", "listStatus"); });
   $("btnCsvLedger").addEventListener("click", () => { const pid = $("wPlayer").value.trim(); if (pid && !PID.test(pid)) { setStatus("ledgerStatus", "bad", "playerId 格式不正確"); return; } download("/v1/admin/exports/ledger.csv" + (pid ? "?playerId=" + encodeURIComponent(pid) : ""), "ledger.csv", "ledgerStatus"); });
   $("btnCsvColl").addEventListener("click", () => download("/v1/admin/exports/collections.csv?format=dashboard-v2", "collections.csv", "collStatus"));   // 全體：不帶目前玩家
-  $("btnCollAudits").addEventListener("click", loadCollAudits);
+  $("auditFilters").addEventListener("submit", (event) => { event.preventDefault(); loadCollAudits(); });
   // A. 玩家管理中心
   $("btnPSearch").addEventListener("click", () => playerSearch(false));
   $("pQuery").addEventListener("keydown", (e) => { if (e.key === "Enter") playerSearch(false); });

@@ -525,9 +525,9 @@ export function launchRoutes() {
         const view = await svc(ctx).collections.get(pid, profile);
         const raw = (await lazyDb(ctx).get(`collections/${pid}`)) || {};
         return ok(ctx, { ...view, displayId: profile.displayId, sources: { titles: raw.titles || {}, avatars: raw.avatars || {} },
-          operationsTestEnabled: ctx.cfg.serviceEnv === "staging",
+          operationsTestEnabled: ctx.cfg.serviceEnv === "staging" && ctx.cfg.firebaseConfigured,
           dashboardCatalog: AVATAR_CATALOG.map(({ avatarKey, name, image, unlock, conditionText, visibility }) => ({
-            avatarKey, name, image: visibility === "private" ? null : image, unlock, conditionText, visibility,
+            avatarKey, name, image: visibility === "private" && !Object.hasOwn(raw.avatars || {}, avatarKey) ? null : image, unlock, conditionText, visibility,
             owned: Object.hasOwn(raw.avatars || {}, avatarKey),
           })),
           adminAvatars: AVATAR_CATALOG.filter((a) => a.unlock === "admin").map((a) => ({ avatarKey: a.avatarKey, name: a.name, private: a.visibility === "private", owned: !!(raw.avatars && raw.avatars[a.avatarKey]) })) });
@@ -567,10 +567,28 @@ export function launchRoutes() {
       method: "GET", path: "/v1/admin/collection-audits", auth: "admin", summary: "收藏發放紀錄",
       handler: async (ctx) => {
         const pid = optionalPlayer(ctx);
-        const audits = await svc(ctx).collections.adminAudits();
-        const selected = pid ? audits.filter((row) => row.playerId === pid) : audits;
-        if (ctx.url.searchParams.get("dashboard") !== "2") return ok(ctx, { rows: selected, scope: pid ? "player" : "all" });
+        const q = ctx.url.searchParams;
+        if (q.get("dashboard") !== "2") {
+          const audits = await svc(ctx).collections.adminAudits();
+          return ok(ctx, { rows: pid ? audits.filter((row) => row.playerId === pid) : audits, scope: pid ? "player" : "all" });
+        }
+        const action = q.get("action") || "";
+        const kind = q.get("kind") || "";
+        const term = (q.get("q") || "").trim().toLowerCase();
+        const from = q.get("from"), to = q.get("to");
+        const range = from || to ? taipeiRange(from, to) : null;
+        if ((from || to) && !range || !["", "grant", "revoke"].includes(action) || !["", "private", "public"].includes(kind) || term.length > 40) {
+          throw new ApiError("VALIDATION_FAILED", { message: "請確認日期及操作紀錄篩選條件" });
+        }
         const players = (await ctx.firebase().get("players")) || {};
+        const selected = await svc(ctx).collections.adminAudits((row) => {
+          const profile = Object.hasOwn(players, row.playerId) ? players[row.playerId]?.profile : null;
+          const avatar = Object.hasOwn(AVATARS_BY_KEY, row.avatarKey) ? AVATARS_BY_KEY[row.avatarKey] : null;
+          return (!pid || pid === row.playerId) && (!action || action === row.action)
+            && (!kind || kind === avatar?.visibility)
+            && (!range || (row.at >= range.start && row.at < range.end))
+            && (!term || [profile?.displayId, row.playerId, avatar?.name, row.avatarKey].some((value) => value?.toLowerCase().includes(term)));
+        });
         const rows = selected.map((row) => {
           const profile = Object.hasOwn(players, row.playerId) ? players[row.playerId]?.profile : null;
           const avatar = Object.hasOwn(AVATARS_BY_KEY, row.avatarKey) ? AVATARS_BY_KEY[row.avatarKey] : null;

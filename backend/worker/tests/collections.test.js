@@ -297,3 +297,26 @@ test("收藏功能不讀 Mock、不讀舊資料：沒有正式成績的玩家，
   assert.deepEqual([v.titles.length, v.avatars.length, v.equipped.titleKey, v.equipped.displayAvatarKey], [0, 0, null, "boy1"]);
   assert.ok(v.catalog.titles.every((t) => t.unlocked === false));
 });
+
+test("Dashboard private avatar image is visible to admin after grant; history selects matching records", async () => {
+  const e = setup();
+  const p = await newPlayer(e.call, "私人操作");
+  const path = "/v1/admin/collections/" + p;
+  const privateKey = "student_hanhan";
+  const card = async () => (await e.admin("GET", path)).body.data.dashboardCatalog.find((item) => item.avatarKey === privateKey);
+  assert.equal((await e.call("GET", path)).status, 401);
+  assert.equal((await card()).image, null);
+  const action = (type) => e.admin("POST", path + "/avatars", { avatarKey: privateKey, action: type, note: "測試備註" });
+  assert.equal((await action("grant")).status, 200);
+  assert.equal((await card()).owned, true);
+  assert.match((await card()).image, /\.png$/);
+  assert.equal((await action("revoke")).status, 200);
+  assert.equal((await card()).image, null);
+  const audit = "/v1/admin/collection-audits?dashboard=2&action=revoke&kind=private&q=" + encodeURIComponent("私人操作");
+  assert.equal((await e.call("GET", audit)).status, 401);
+  const result = await e.admin("GET", audit);
+  assert.equal(result.status, 200);
+  assert.equal(result.body.data.rows.length, 1);
+  const [row] = result.body.data.rows;
+  assert.deepEqual([row.playerId, row.avatarKey, row.action, row.note, row.avatarImage], [p, privateKey, "revoke", "測試備註", null]);
+});

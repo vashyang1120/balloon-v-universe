@@ -249,8 +249,16 @@
       <h2>全體收藏與發放紀錄<span class="scope all">全體</span></h2>
       <div class="row">
         <button id="btnCsvColl" type="button" class="secondary">匯出全體收藏 CSV<span class="scope all">全體</span></button>
-        <button id="btnCollAudits" type="button" class="secondary">重新整理發放紀錄</button>
+        
       </div>
+      <form class="row" id="auditFilters">
+        <label>玩家或頭像<input id="auditQuery" maxlength="40"></label>
+        <label>動作<select id="auditAction"><option value="">全部</option><option value="grant">發放</option><option value="revoke">收回</option></select></label>
+        <label>類型<select id="auditKind"><option value="">全部</option><option value="public">一般</option><option value="private">私人</option></select></label>
+        <label>起日<input id="auditFrom" type="date"></label><label>迄日<input id="auditTo" type="date"></label>
+        <button id="btnCollAudits" type="submit">查詢紀錄</button>
+      </form>
+      <p id="auditResults" role="status"></p>
       <div id="collStatus" class="status">查詢個別玩家的稱號／頭像、人工發放與補判定，請使用上方「玩家管理中心」。</div>
       <div class="tablewrap"><table id="collAuditTable"><thead><tr><th>時間</th><th>動作</th><th>頭像</th><th>玩家</th><th>備註</th></tr></thead><tbody></tbody></table></div>
     </section>

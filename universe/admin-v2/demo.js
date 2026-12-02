@@ -10,6 +10,8 @@ const catalog = [
   { avatarKey: "xiaov_base", name: "小V", unlock: "auto", conditionText: "完成任一遊戲 1 場", visibility: "public" },
   { avatarKey: "bubble_brother_01", name: "泡泡哥哥", unlock: "admin", conditionText: "泡泡活動限定", visibility: "public" },
 ].map((item) => ({ ...item, image: avatarRoot + item.avatarKey + ".png" }));
+catalog.push({ avatarKey: "demo_private", name: "私人頭像（示範）", unlock: "admin", visibility: "private",
+  conditionText: "管理員授權", image: asset("dog1") });
 const storeKey = "bv-demo-admin-v2-isolated";
 let memory = {};
 function read() {
@@ -27,10 +29,11 @@ export async function demoApi(method, path, body) {
   const player = players.find((item) => item.playerId === pid);
   const state = read();
   if (method === "POST" && route === "/v1/admin/dashboard-test/collections/" + pid + "/avatars") {
-    if (!player || body?.avatarKey !== "bubble_brother_01" || !["grant", "revoke"].includes(body.action)) throw new Error("此測試操作不可用");
+    if (!player || !catalog.some((item) => item.unlock === "admin" && item.avatarKey === body?.avatarKey) || !["grant", "revoke"].includes(body.action)) throw new Error("此測試操作不可用");
     const owned = body.action === "grant";
-    if (Boolean(state[pid]?.owned) === owned) return { changed: false };
-    state[pid] = { owned, audits: [{ at: Date.now(), playerId: pid, action: body.action, avatarKey: body.avatarKey, note: body.note }, ...(state[pid]?.audits || [])] };
+    const field = body.avatarKey === "demo_private" ? "privateOwned" : "owned";
+    if (Boolean(state[pid]?.[field]) === owned) return { changed: false };
+    state[pid] = { ...state[pid], [field]: owned, audits: [{ at: Date.now(), playerId: pid, action: body.action, avatarKey: body.avatarKey, note: body.note }, ...(state[pid]?.audits || [])] };
     save(state);
     return { changed: true };
   }
@@ -42,9 +45,9 @@ export async function demoApi(method, path, body) {
   }
   if (route.endsWith("/overview") && player) return { ...player, collection: { titles: 0, avatars: Number(Boolean(state[pid]?.owned)) }, best: [], bests: [], personalBests: [] };
   if (route.endsWith("/collections/" + pid) && player) {
-    const owned = Boolean(state[pid]?.owned);
-    return { playerId: pid, sources: { titles: {}, avatars: {} }, titles: [], avatars: owned ? [catalog[1]] : [],
-      equipped: player, dashboardCatalog: catalog.map((item) => ({ ...item, owned: owned && item.unlock === "admin" })), operationsTestEnabled: true };
+    const isOwned = (item) => item.avatarKey === "demo_private" ? Boolean(state[pid]?.privateOwned) : item.avatarKey === "bubble_brother_01" && Boolean(state[pid]?.owned);
+    return { playerId: pid, sources: { titles: {}, avatars: {} }, titles: [], avatars: catalog.filter(isOwned),
+      equipped: player, dashboardCatalog: catalog.map((item) => ({ ...item, owned: isOwned(item), image: item.visibility === "private" && !isOwned(item) ? null : item.image })), operationsTestEnabled: true };
   }
   if (route.endsWith("/activity")) {
     const game = u.searchParams.get("gameId");
@@ -63,8 +66,17 @@ export async function demoApi(method, path, body) {
     const rows = Object.entries(state).filter(([key]) => !filter || filter === key).flatMap(([, value]) => value.audits || []);
     return { rows: rows.map((row) => {
       const player = players.find((item) => item.playerId === row.playerId);
-      return { ...row, playerName: player?.displayId, baseAvatarImage: player?.baseAvatarImage, avatarName: catalog[1].name, avatarImage: catalog[1].image };
-    }) };
+      const avatar = catalog.find((item) => item.avatarKey === row.avatarKey);
+      return { ...row, playerName: player?.displayId, baseAvatarImage: player?.baseAvatarImage, avatarName: avatar?.name, avatarImage: avatar?.visibility === "public" ? avatar.image : null };
+    }).filter((row) => {
+      const action = u.searchParams.get("action"), kind = u.searchParams.get("kind");
+      const term = (u.searchParams.get("q") || "").toLowerCase();
+      const from = u.searchParams.get("from"), to = u.searchParams.get("to");
+      const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Taipei" }).format(row.at);
+      return (!action || action === row.action) && (!kind || kind === catalog.find(item => item.avatarKey === row.avatarKey)?.visibility)
+        && (!from || day >= from) && (!to || day <= to)
+        && (!term || [row.playerName, row.playerId, row.avatarName, row.avatarKey].some(value => value?.toLowerCase().includes(term)));
+    }).sort((a, b) => b.at - a.at).slice(0, 500) };
   }
   if (route.endsWith("/launch")) return { scoresMode: "on", rewardsMode: "off" };
   return { rows: [], ledger: [], balance: 0 };
