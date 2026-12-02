@@ -193,7 +193,7 @@
           <button value="cancel" class="secondary" autofocus>取消</button><button value="confirm">確認操作</button>
         </form></dialog>
         <h3 style="font-size:1rem;margin:14px 0 6px">歷史成績補判定</h3>
-        <button id="btnPBackfill" type="button" class="secondary">為這位玩家執行歷史成績補判定</button>
+        <button id="btnPBackfill" type="button" disabled class="secondary">為這位玩家執行歷史成績補判定</button>
         <h3 style="font-size:1rem;margin:14px 0 6px">稽核紀錄（這位玩家）</h3>
         <div class="tablewrap"><table id="pAuditTable"><thead><tr><th>時間</th><th>種類</th><th>內容</th><th>備註</th></tr></thead><tbody></tbody></table></div>
       </div>
@@ -206,8 +206,8 @@
       <div id="reviewBox" class="hidden">
         <label style="display:flex">審核備註（只存在後台，不會公開）<textarea id="rNote" rows="2" maxlength="200"></textarea></label>
         <div class="row" style="margin-top:8px">
-          <button id="btnAccept" type="button" class="ok">接受（列入排行榜並補發 V幣）</button>
-          <button id="btnReject" type="button" class="bad">拒絕</button>
+          <button id="btnAccept" type="button" disabled class="ok">接受（列入排行榜並補發 V幣）</button>
+          <button id="btnReject" type="button" disabled class="bad">拒絕</button>
         </div>
       </div>
       <div id="reviewStatus" class="status hidden"></div>
@@ -254,7 +254,7 @@
       <h2>正式寫入狀態與驗收工具</h2>
       <div id="launchStatus" class="status">讀取中…</div>
       <div class="row">
-        <button id="btnSelftest" type="button" class="secondary">真實資料庫自我檢查</button>
+        <button id="btnSelftest" type="button" disabled class="secondary">真實資料庫自我檢查</button>
         <button id="btnPurge" type="button" class="bad">清除試營運資料（trial/）</button>
       </div>
       <p class="muted">自我檢查只在資料庫的 _selftest/ 底下寫入測試資料並立即刪除，不碰任何玩家、成績、排行榜或錢包。清除試營運資料只刪除 trial/，正式資料與玩家身份不受影響；全面開放（on）後無法使用。</p>

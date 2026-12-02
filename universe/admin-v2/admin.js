@@ -14,6 +14,8 @@
  */
 import { FIREBASE_WEB_CONFIG, API_BASE, EXPECTED_PROJECT_ID } from "../../admin-test/firebase-config.js";
 
+const preview = new URLSearchParams(location.search).get("demo") === "1";
+const demo = preview ? import("./demo.js") : null;
 const SDK = "https://www.gstatic.com/firebasejs/10.14.1";
 const $ = (id) => document.getElementById(id);
 const GAME = { tetris: "方塊", rhythm: "節奏", quiz: "問答", adventure: "派對島" };
@@ -29,6 +31,10 @@ function cell(tr, text, cls) { const td = document.createElement("td"); td.textC
 
 async function api(method, path, body, { raw = false } = {}) {
   if (method !== "GET" && !path.startsWith("/v1/admin/dashboard-test/")) throw new Error("整合測試版僅開放隔離頭像操作");
+  if (demo) {
+    if (raw) throw new Error("合成資料預覽未提供 CSV");
+    return (await demo).demoApi(method, path, body);
+  }
   const user = auth && auth.currentUser;
   if (!user) throw Object.assign(new Error("請先登入"), { kind: "NO_USER" });
   const headers = { accept: raw ? "text/csv" : "application/json", authorization: "Bearer " + (await user.getIdToken()) };
@@ -435,7 +441,7 @@ async function launchStatus() {
     } else {
       setStatus("launchStatus", "warn", `正式成績：${MODE[l.scoresMode]}｜V幣：${MODE[l.rewardsMode]}｜試營運玩家 ${l.trialPlayers} 位｜資料位置 ${l.namespace}｜${tr}`);
     }
-    $("btnPurge").disabled = l.scoresMode === "on";
+    $("btnPurge").disabled = true;
   } catch (e) { setStatus("launchStatus", "bad", e.message); }
 }
 async function selftest() {
@@ -521,7 +527,7 @@ async function loadActivity() {
       const li = document.createElement("li"); li.textContent = `${GAME[game]}　開始 ${c.started} 場 · 完成提交 ${c.completed} 筆`;
       $("activityRanking").append(li);
     }
-    setStatus("activityStatus", "ok", `${data.environment === "staging" ? "隔離測試資料 · " : ""}台灣時間 · 共 ${activityRows.length} 筆活動（列表最多顯示 250 筆）`);
+    setStatus("activityStatus", "ok", `${data.demo ? "合成資料 · " : data.environment === "staging" ? "隔離測試資料 · " : ""}台灣時間 · 共 ${activityRows.length} 筆活動（列表最多顯示 250 筆）`);
     renderActivity();
   } catch (e) {
     if (request === activityRequest) setStatus("activityStatus", "bad", e.message);
@@ -576,6 +582,12 @@ async function start() {
     catch (e) { setStatus("authStatus", "bad", "Google 登入沒有完成" + (e && e.code ? `（${e.code}）` : "")); }
   });
   $("btnLogout").addEventListener("click", () => sdk.signOut(auth).catch(() => {}));
+  if (demo) {
+    show("adminArea", true);
+    setStatus("authStatus", "warn", "合成資料預覽。不連線管理 API，收藏變更只保留在此分頁。");
+    loadActivity(); loadCollAudits();
+    return;
+  }
   if (!FIREBASE_WEB_CONFIG || FIREBASE_WEB_CONFIG.projectId !== EXPECTED_PROJECT_ID) { setStatus("authStatus", "bad", "Firebase 網頁設定不是 balloon-v-universe 專案"); return; }
   try {
     const appMod = await import(`${SDK}/firebase-app.js`);
