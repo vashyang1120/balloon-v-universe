@@ -48,6 +48,7 @@ import { OFFICIAL_GAME_IDS } from "../launch/game-rules.js";
 import { REWARD_RULES } from "../launch/wallet-service.js";
 import { namespaceFor, namespacedDb, TRIAL_ROOT } from "../launch/namespace.js";
 import { publicCatalog, TITLE_CATALOG, AVATAR_CATALOG, AVATARS_BY_KEY } from "../launch/collection-catalog.js";
+import { GAMES, RECORD_LIMIT, taipeiRange, summarizeActivity } from "../launch/admin-activity.js";
 import { normalizeDisplayId } from "../players/id-rules.js";
 
 const MAX_BODY = 8 * 1024;
@@ -353,6 +354,38 @@ export function launchRoutes() {
 
     /* ---------- 管理員 ---------- */
     {
+      method: "GET", path: "/v1/admin/activity", auth: "admin", summary: "台灣時間玩家遊玩活動",
+      handler: async (ctx) => {
+        const q = ctx.url.searchParams;
+        const range = taipeiRange(q.get("from"), q.get("to"));
+        const playerId = optionalPlayer(ctx);
+        const gameId = q.get("gameId") || undefined;
+        if (!range) throw new ApiError("VALIDATION_FAILED", { message: "請選擇有效的日期區間（最多 366 天）" });
+        if (gameId && !OFFICIAL_GAME_IDS.includes(gameId)) throw new ApiError("UNKNOWN_GAME");
+        const db = lazyDb(ctx);
+        const bounded = { orderBy: "$key", limitToFirst: RECORD_LIMIT + 1 };
+        const [sessions, scores, displayProfiles] = await Promise.all([db.get("sessions", bounded), db.get("scores", bounded), db.get("publicProfiles", bounded)]);
+        if ([sessions, scores].some((records) => Object.keys(records || {}).length > RECORD_LIMIT)) {
+          return ok(ctx, { unavailable: "歷史資料量超過此測試版查詢上限，需新增時間索引後才能完整顯示。", mode: ctx.cfg.scoresMode });
+        }
+        const players = (await ctx.firebase().get("players", bounded)) || {};
+        if (Object.keys(players).length > RECORD_LIMIT) {
+          return ok(ctx, { unavailable: "玩家資料量超過此測試版查詢上限。", mode: ctx.cfg.scoresMode });
+        }
+        const activity = summarizeActivity(sessions || {}, scores || {}, {
+          ...range, gameId, playerId, player: (id) => {
+            const profile = Object.hasOwn(players, id) ? players[id]?.profile : null;
+            if (!profile || profile.status === "deleted") return null;
+            const publicProfile = Object.hasOwn(displayProfiles || {}, id) ? displayProfiles[id] : null;
+            const row = adminPlayerRow(profile, publicProfile);
+            const avatar = AVATARS_BY_KEY[row.displayAvatarKey];
+            return { ...row, displayAvatarImage: avatar?.visibility === "private" ? null : row.displayAvatarImage };
+          },
+        });
+        return ok(ctx, { ...activity, joined: Object.values(players).filter((entry) => Number.isFinite(entry?.profile?.createdAt) && entry.profile.createdAt >= range.start && entry.profile.createdAt < range.end).length, mode: ctx.cfg.scoresMode, environment: ctx.cfg.serviceEnv });
+      },
+    },
+    {
       method: "GET", path: "/v1/admin/scores", auth: "admin", summary: "成績紀錄查詢",
       handler: async (ctx) => {
         const q = ctx.url.searchParams;
@@ -398,6 +431,9 @@ export function launchRoutes() {
       method: "GET", path: "/v1/admin/players/search", auth: "admin", summary: "用玩家自訂 ID 或 playerId 搜尋玩家",
       handler: async (ctx) => {
         const q = String(ctx.url.searchParams.get("q") || "").trim();
+        const game = ctx.url.searchParams.get("gameId");
+        const recent = ctx.url.searchParams.get("sort") === "activity";
+        if (game && !OFFICIAL_GAME_IDS.includes(game)) throw new ApiError("UNKNOWN_GAME");
         if (!q) throw new ApiError("VALIDATION_FAILED", { message: "請輸入玩家 ID" });
         if (q.length > 40) throw new ApiError("VALIDATION_FAILED", { message: "搜尋文字太長" });
         const fb = ctx.firebase();
@@ -420,8 +456,25 @@ export function launchRoutes() {
           profiles.sort((a, b) => (Number(b.displayId.toLowerCase() === needle) - Number(a.displayId.toLowerCase() === needle)) || a.displayId.localeCompare(b.displayId, "zh-Hant") || a.createdAt - b.createdAt);
         }
         const pub = profiles.length ? ((await lazyDb(ctx).get("publicProfiles")) || {}) : {};
-        const rows = profiles.slice(0, 50).map((p) => adminPlayerRow(p, pub[p.playerId]));
-        return ok(ctx, { by, query: q, total: profiles.length, rows, truncated: profiles.length > 50, mode: ctx.cfg.scoresMode });
+        let matched = profiles;
+        const latest = new Map();
+        if (game || recent) {
+          const db = lazyDb(ctx);
+          const bound = { orderBy: "$key", limitToFirst: RECORD_LIMIT + 1 };
+          const sources = await Promise.all([db.get("sessions", bound), db.get("scores", bound)]);
+          if (sources.some((source) => Object.keys(source || {}).length > RECORD_LIMIT)) {
+            return ok(ctx, { rows: [], unavailable: "活動索引不足，無法完整依活動篩選或排序。" });
+          }
+          for (const source of sources) for (const row of Object.values(source || {})) {
+            if (!row?.playerId || (game && row.gameId !== game)) continue;
+            const time = row.receivedAt ?? row.startedAt;
+            if (Number.isFinite(time)) latest.set(row.playerId, Math.max(time, latest.get(row.playerId) ?? 0));
+          }
+          if (game) matched = matched.filter((p) => latest.has(p.playerId));
+          if (recent) matched = [...matched].sort((a, b) => (latest.get(b.playerId) ?? 0) - (latest.get(a.playerId) ?? 0));
+        }
+        const rows = matched.slice(0, 50).map((p) => ({ ...adminPlayerRow(p, pub[p.playerId]), lastActivity: latest.get(p.playerId) ?? null }));
+        return ok(ctx, { by, query: q, total: matched.length, rows, truncated: matched.length > 50, mode: ctx.cfg.scoresMode });
       },
     },
     {
@@ -472,6 +525,11 @@ export function launchRoutes() {
         const view = await svc(ctx).collections.get(pid, profile);
         const raw = (await lazyDb(ctx).get(`collections/${pid}`)) || {};
         return ok(ctx, { ...view, displayId: profile.displayId, sources: { titles: raw.titles || {}, avatars: raw.avatars || {} },
+          operationsTestEnabled: ctx.cfg.serviceEnv === "staging" && ctx.cfg.firebaseConfigured,
+          dashboardCatalog: AVATAR_CATALOG.map(({ avatarKey, name, image, unlock, conditionText, visibility }) => ({
+            avatarKey, name, image: visibility === "private" && !Object.hasOwn(raw.avatars || {}, avatarKey) ? null : image, unlock, conditionText, visibility,
+            owned: Object.hasOwn(raw.avatars || {}, avatarKey),
+          })),
           adminAvatars: AVATAR_CATALOG.filter((a) => a.unlock === "admin").map((a) => ({ avatarKey: a.avatarKey, name: a.name, private: a.visibility === "private", owned: !!(raw.avatars && raw.avatars[a.avatarKey]) })) });
       },
     },
@@ -482,6 +540,18 @@ export function launchRoutes() {
         const body = await readJson(ctx.request, 1024);
         const profile = await profileOf(ctx, pid);
         return ok(ctx, await svc(ctx).collections.adminAvatar(pid, profile, { avatarKey: body && body.avatarKey, action: body && body.action, note: body && body.note }, ctx.admin));
+      },
+    },
+    {
+      method: "POST", path: "/v1/admin/dashboard-test/collections/:playerId/avatars", auth: "admin", summary: "隔離環境頭像發放／收回",
+      handler: async (ctx) => {
+        if (ctx.cfg.serviceEnv !== "staging" || !ctx.cfg.firebaseConfigured) throw new ApiError("FORBIDDEN");
+        const pid = playerParam(ctx);
+        const body = await readJson(ctx.request, 1024);
+        const profile = await profileOf(ctx, pid);
+        return ok(ctx, await svc(ctx).collections.adminAvatar(pid, profile, {
+          avatarKey: body?.avatarKey, action: body?.action, note: body?.note,
+        }, ctx.admin));
       },
     },
     {
@@ -497,8 +567,35 @@ export function launchRoutes() {
       method: "GET", path: "/v1/admin/collection-audits", auth: "admin", summary: "收藏發放紀錄",
       handler: async (ctx) => {
         const pid = optionalPlayer(ctx);
-        const rows = await svc(ctx).collections.adminAudits();
-        return ok(ctx, { rows: pid ? rows.filter((r) => r.playerId === pid) : rows, scope: pid ? "player" : "all" });
+        const q = ctx.url.searchParams;
+        if (q.get("dashboard") !== "2") {
+          const audits = await svc(ctx).collections.adminAudits();
+          return ok(ctx, { rows: pid ? audits.filter((row) => row.playerId === pid) : audits, scope: pid ? "player" : "all" });
+        }
+        const action = q.get("action") || "";
+        const kind = q.get("kind") || "";
+        const term = (q.get("q") || "").trim().toLowerCase();
+        const from = q.get("from"), to = q.get("to");
+        const range = from || to ? taipeiRange(from, to) : null;
+        if ((from || to) && !range || !["", "grant", "revoke"].includes(action) || !["", "private", "public"].includes(kind) || term.length > 40) {
+          throw new ApiError("VALIDATION_FAILED", { message: "請確認日期及操作紀錄篩選條件" });
+        }
+        const players = (await ctx.firebase().get("players")) || {};
+        const selected = await svc(ctx).collections.adminAudits((row) => {
+          const profile = Object.hasOwn(players, row.playerId) ? players[row.playerId]?.profile : null;
+          const avatar = Object.hasOwn(AVATARS_BY_KEY, row.avatarKey) ? AVATARS_BY_KEY[row.avatarKey] : null;
+          return (!pid || pid === row.playerId) && (!action || action === row.action)
+            && (!kind || kind === avatar?.visibility)
+            && (!range || (row.at >= range.start && row.at < range.end))
+            && (!term || [profile?.displayId, row.playerId, avatar?.name, row.avatarKey].some((value) => value?.toLowerCase().includes(term)));
+        });
+        const rows = selected.map((row) => {
+          const profile = Object.hasOwn(players, row.playerId) ? players[row.playerId]?.profile : null;
+          const avatar = Object.hasOwn(AVATARS_BY_KEY, row.avatarKey) ? AVATARS_BY_KEY[row.avatarKey] : null;
+          return { ...row, playerName: profile?.displayId || null, baseAvatarImage: profile ? avatarImage(profile.baseAvatarKey) : null,
+            avatarName: avatar?.name || null, avatarImage: avatar?.visibility === "public" ? avatar.image : null };
+        });
+        return ok(ctx, { rows, scope: pid ? "player" : "all" });
       },
     },
     {
@@ -512,8 +609,19 @@ export function launchRoutes() {
           for (const t of Object.values((c && c.titles) || {})) rows.push({ playerId: pid, kind: "title", key: t.titleKey, gameId: t.gameId, unlockedAt: iso(t.unlockedAt), sourceType: t.source && t.source.type, sourceSubmissionId: t.source && t.source.submissionId, equipped: c.equipped && c.equipped.titleKey === t.titleKey ? "yes" : "" });
           for (const a of Object.values((c && c.avatars) || {})) rows.push({ playerId: pid, kind: "avatar", key: a.avatarKey, gameId: a.source && a.source.gameId, unlockedAt: iso(a.unlockedAt), sourceType: a.source && a.source.type, sourceSubmissionId: a.source && a.source.submissionId, equipped: c.equipped && c.equipped.displayAvatarKey === a.avatarKey ? "yes" : "" });
         }
+        const columns = ["playerId", "kind", "key", "gameId", "unlockedAt", "sourceType", "sourceSubmissionId", "equipped"];
+        const dashboard = ctx.url.searchParams.get("format") === "dashboard-v2";
+        if (dashboard && rows.length) {
+          const players = only ? { [only]: { profile: await ctx.firebase().get(`players/${only}/profile`) } } : (await ctx.firebase().get("players")) || {};
+          for (const row of rows) {
+            row.playerName = Object.hasOwn(players, row.playerId) ? players[row.playerId]?.profile?.displayId : null;
+            row.gameName = Object.hasOwn(GAMES, row.gameId) ? GAMES[row.gameId] : null;
+            row.avatarName = row.kind === "avatar" && Object.hasOwn(AVATARS_BY_KEY, row.key) ? AVATARS_BY_KEY[row.key].name : null;
+          }
+        }
+        if (dashboard) columns.push("playerName", "gameName", "avatarName");
         rows.sort((a, b) => (a.unlockedAt < b.unlockedAt ? -1 : 1));
-        return csvResponse(`collections-${only ? only + "-" : ""}${taipeiDateKey()}.csv`, toCsv(["playerId", "kind", "key", "gameId", "unlockedAt", "sourceType", "sourceSubmissionId", "equipped"], rows));
+        return csvResponse(`collections-${only ? only + "-" : ""}${taipeiDateKey()}.csv`, toCsv(columns, rows));
       },
     },
     {

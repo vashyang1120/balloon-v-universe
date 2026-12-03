@@ -156,9 +156,9 @@ export function createCollectionService({ db, now }) {
       return { changed: r.result.changed, collection: view(playerId, r.result.col, profile) };
     },
 
-    async adminAudits() {
+    async adminAudits(matches = () => true) {
       const a = (await db.get("collectionAudit")) || {};
-      return Object.values(a).sort((x, y) => y.at - x.at).slice(0, 500);
+      return Object.values(a).filter(matches).sort((x, y) => y.at - x.at).slice(0, 500);
     },
 
     /** 排行榜／遊戲用：全部玩家目前的展示頭像與稱號（一次讀取） */
