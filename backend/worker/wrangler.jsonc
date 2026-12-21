@@ -37,6 +37,7 @@
   // 公開設定（非私密）
   "vars": {
     "SERVICE_ENV": "production",
+    "ADMIN_READONLY_PREVIEW": "on",
 
     // 允許呼叫 API 的網站來源（只比對「來源」，不含路徑；多個用逗號分隔）。
     // 四款遊戲與大廳都在 vashyang1120.github.io，所以一個來源就涵蓋全部。
