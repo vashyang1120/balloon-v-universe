@@ -143,7 +143,7 @@ test("明顯不可能的成績 → rejected，不入榜、不發幣", async () =
     ["adventure", advData({ total: 9999 }), "adventure_total_mismatch"],
     ["adventure", advData({ complete: false }), "adventure_not_complete"],
     ["adventure", advData({ stages: ["1-1", "2-4"] }), "adventure_stages_incomplete"],
-    ["adventure", advData({ continentId: 2 }), "adventure_continent_not_open"],
+    ["adventure", advData({ continentId: 3 }), "adventure_continent_not_open"],
   ];
   for (const [g, d, reason] of cases) {
     const { r } = await play(e, p, g, d, 10 * 60000);
@@ -230,8 +230,12 @@ test("派對島：每個大陸獨立排行；只有完整通關入榜；保留�
   const lb = (await e.call("GET", "/v1/leaderboards/adventure/continent-1")).body.data.rows;
   assert.deepEqual(lb.map((r) => [r.displayId, r.score]), [["冒險乙", 8050], ["冒險甲", 7350]]);
   assert.equal((await e.call("GET", "/v1/leaderboards/adventure/continent-2")).body.data.total, 0, "第二大陸不受第一大陸影響");
+  const route = ["3-1","3-2","3-3","3-4","3-5","3-6"];
+  const second = await play(e,a,"adventure",advData({continentId:2,scoreVersion:"island-2-v1",stages:route,stageClearSec:Object.fromEntries(route.map(s=>[s,90]))}),20*60000);
+  assert.equal(second.r.body.data.status,"accepted");
+  assert.equal((await e.call("GET","/v1/leaderboards/adventure/continent-2")).body.data.total,1);
   const cat = (await e.call("GET", "/v1/leaderboards")).body.data.games.adventure.boards;
-  assert.deepEqual(cat.map((x) => [x.boardId, x.status]), [["continent-1", "open"], ["continent-2", "not_open"], ["continent-3", "not_open"]]);
+  assert.deepEqual(cat.map((x) => [x.boardId, x.status]), [["continent-1", "open"], ["continent-2", "open"], ["continent-3", "not_open"]]);
 });
 
 /* ───────── V幣 ───────── */

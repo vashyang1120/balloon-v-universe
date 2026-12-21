@@ -171,7 +171,10 @@ export const ADVENTURE_CONTINENTS = Object.freeze({
     // 連鎖撞擊加分（撞死 +50、撞傷 +15）只能撞第一大陸的怪物：一般 11＋重甲 4 → 最多約 15×50；放寬一倍作為合理上限
     chainBonusMax: 1500,
   },
-  2: { status: "planned", name: "第二大陸" },
+  2: { status: "open", name: "第二大陸", scoreVersions: ["island-2-v1"],
+    stages: ["3-1","3-2","3-3","3-4","3-5","3-6"],
+    partMax: { collect: 3000, explore: 2500, combat: 2000, survival: 1500, efficiency: 1000 },
+    chainBonusMax: 1500 },
   3: { status: "planned", name: "第三大陸" },
 });
 export function adventureBoardId(continentId) { return `continent-${continentId}`; }
