@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>氣球打地鼠 · 迷你遊樂園</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(ellipse,#497c82,#152744);overflow:hidden;overscroll-behavior:none;font:900 clamp(15px,3.6vh,36px) 'Microsoft JhengHei',sans-serif;color:#462468}
+main,section{position:absolute;inset:0;margin:auto;display:grid;place-items:center}
+main{width:min(100vw,177.7778dvh);aspect-ratio:16/9}
+canvas{width:100%;height:100%;cursor:pointer}
+button{font:inherit;color:inherit;background:#fff;border:0;box-shadow:0 .16em #c9b8eb,0 .28em .44em #36196135;border-radius:2em;padding:.55em 1em;cursor:pointer;margin:.26em}
+button:active{transform:translateY(.12em)}
+button:disabled{opacity:.65;pointer-events:none}
+#back{position:absolute;right:1%;top:2%;font-size:.88em;min-height:44px;padding:.45em .75em}
+section{background:#24134377;text-align:center}
+article{padding:4vh 5vw;background:#fff9e8;border:solid .2em white;border-radius:2em;box-shadow:0 .4em #62448a;max-width:93vw}
+h1,p{margin:.25em 0}h1{font-size:1.65em}p{font-size:.88em}
+.primary{background:#ffda4b;box-shadow:0 .16em #ef9637,0 .3em .4em #42136222;font-size:1.3em;min-width:9em}
+img{height:17vh;max-width:25vw;object-fit:contain;vertical-align:middle}
+small{color:#8157a7;letter-spacing:.12em}
+[hidden]{display:none!important}
+</style></head><body>
+<main><canvas aria-label="打地鼠九宮格"></canvas><button id="back" hidden>Ⅱ 返回</button></main>
+<section><article><small>迷你遊樂園　★　01</small><h1>氣球打地鼠</h1><p>準備中…</p></article></section>
+<script src="shared/session.js"></script>
+<script src="whack-a-mole/js/config.js"></script>
+<script src="whack-a-mole/js/core.js"></script>
+<script src="whack-a-mole/js/schedule.js"></script>
+<script src="whack-a-mole/js/holes.js"></script>
+<script src="whack-a-mole/js/hammer.js"></script>
+<script src="whack-a-mole/js/goldring.js"></script>
+<script src="whack-a-mole/js/boss.js"></script>
+<script src="whack-a-mole/js/scoring.js"></script>
+<script src="whack-a-mole/js/game.js"></script>
+<script src="whack-a-mole/js/assets.js"></script>
+<script src="whack-a-mole/js/audio.js"></script>
+<script src="whack-a-mole/js/render.js"></script>
+<script src="whack-a-mole/play.js"></script></body></html>
