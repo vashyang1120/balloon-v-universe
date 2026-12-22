@@ -1,0 +1,245 @@
+{
+  "version": "0.2",
+  "guest": {},
+  "rounds": [
+    {
+      "start": {
+        "gameId": "whack-a-mole",
+        "modeId": "happy",
+        "rulesVersion": "happy-test1",
+        "requestId": "demo-happy"
+      },
+      "started": {
+        "gameId": "whack-a-mole",
+        "modeId": "happy",
+        "rulesVersion": "happy-test1",
+        "runId": "$happy",
+        "seed": 123456,
+        "startedAt": 0,
+        "state": "playing"
+      },
+      "finish": {
+        "gameId": "whack-a-mole",
+        "modeId": "happy",
+        "rulesVersion": "happy-test1",
+        "runId": "$happy",
+        "score": 10,
+        "hitCount": 1,
+        "missCount": 1,
+        "combo": 1,
+        "duration": 30,
+        "completed": true,
+        "localEvidence": {
+          "seed": 123456,
+          "inputs": [
+            [
+              1,
+              800,
+              450,
+              "touch"
+            ],
+            [
+              3,
+              800,
+              450,
+              "touch"
+            ]
+          ]
+        }
+      },
+      "pending": {
+        "gameId": "whack-a-mole",
+        "modeId": "happy",
+        "rulesVersion": "happy-test1",
+        "runId": "$happy",
+        "score": 10,
+        "hitCount": 1,
+        "missCount": 1,
+        "combo": 1,
+        "duration": 30,
+        "completed": true,
+        "state": "pending",
+        "board": "happy",
+        "kind": "complete",
+        "expiresAt": 1830000
+      }
+    },
+    {
+      "start": {
+        "gameId": "whack-a-mole",
+        "modeId": "classic",
+        "rulesVersion": "whack-a-mole-v0.1.4-test-1",
+        "requestId": "demo-classic"
+      },
+      "started": {
+        "gameId": "whack-a-mole",
+        "modeId": "classic",
+        "rulesVersion": "whack-a-mole-v0.1.4-test-1",
+        "runId": "$classic",
+        "seed": 123456,
+        "startedAt": 0,
+        "state": "playing"
+      },
+      "finish": {
+        "gameId": "whack-a-mole",
+        "modeId": "classic",
+        "rulesVersion": "whack-a-mole-v0.1.4-test-1",
+        "runId": "$classic",
+        "score": 0,
+        "hitCount": 0,
+        "missCount": 2,
+        "combo": 0,
+        "duration": 30,
+        "completed": true,
+        "localEvidence": {
+          "seed": 123456,
+          "inputs": [
+            [
+              1,
+              800,
+              450,
+              "touch"
+            ],
+            [
+              3,
+              800,
+              450,
+              "touch"
+            ]
+          ]
+        }
+      },
+      "pending": {
+        "gameId": "whack-a-mole",
+        "modeId": "classic",
+        "rulesVersion": "whack-a-mole-v0.1.4-test-1",
+        "runId": "$classic",
+        "score": 0,
+        "hitCount": 0,
+        "missCount": 2,
+        "combo": 0,
+        "duration": 30,
+        "completed": true,
+        "state": "pending",
+        "board": "classic",
+        "kind": "complete",
+        "expiresAt": 1830000
+      }
+    }
+  ],
+  "create": {
+    "runId": "$happy",
+    "displayId": "測試4",
+    "baseAvatarKey": "cat1"
+  },
+  "transfer": {
+    "pairId": "$destination",
+    "grant": "$sourceGrant"
+  },
+  "recover": {
+    "runId": "$classic",
+    "displayId": "測試4",
+    "baseAvatarKey": "cat1",
+    "proof": "$proof"
+  },
+  "claim": {
+    "runId": "$happy",
+    "grant": "$grant"
+  },
+  "receipt": {
+    "state": "claimed",
+    "submissionId": "$happy",
+    "board": "happy",
+    "slot": null,
+    "firstCompletion": true,
+    "newBest": false,
+    "currentScore": 10
+  },
+  "rank": {
+    "state": "ranked",
+    "me": {
+      "rank": 4,
+      "score": 10,
+      "mine": true,
+      "displayId": "測試4",
+      "baseAvatarKey": "cat1"
+    },
+    "best": 10,
+    "currentScore": 10,
+    "total": 5,
+    "gap": 10,
+    "firstCompletion": true,
+    "newBest": false,
+    "top3": [
+      {
+        "rank": 1,
+        "score": 40,
+        "mine": false,
+        "displayId": "測試1",
+        "baseAvatarKey": "cat1"
+      },
+      {
+        "rank": 2,
+        "score": 30,
+        "mine": false,
+        "displayId": "測試2",
+        "baseAvatarKey": "cat1"
+      },
+      {
+        "rank": 3,
+        "score": 20,
+        "mine": false,
+        "displayId": "測試3",
+        "baseAvatarKey": "cat1"
+      }
+    ],
+    "rows": [
+      {
+        "rank": 2,
+        "score": 30,
+        "mine": false,
+        "displayId": "測試2",
+        "baseAvatarKey": "cat1"
+      },
+      {
+        "rank": 3,
+        "score": 20,
+        "mine": false,
+        "displayId": "測試3",
+        "baseAvatarKey": "cat1"
+      },
+      {
+        "rank": 4,
+        "score": 10,
+        "mine": true,
+        "displayId": "測試4",
+        "baseAvatarKey": "cat1"
+      },
+      {
+        "rank": 5,
+        "score": 0,
+        "mine": false,
+        "displayId": "測試5",
+        "baseAvatarKey": "cat1"
+      }
+    ]
+  },
+  "skip": {
+    "runId": "$classic"
+  },
+  "nextPlayer": {},
+  "errors": [
+    {
+      "code": "TOO_EARLY",
+      "retryable": true
+    },
+    {
+      "code": "MISMATCH",
+      "retryable": false
+    },
+    {
+      "code": "PROOF_REQUIRED",
+      "retryable": false
+    }
+  ]
+}

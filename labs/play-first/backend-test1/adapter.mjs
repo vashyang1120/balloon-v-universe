@@ -1,0 +1,93 @@
+// Same-origin loopback only. Never place credentials in URLs or persistent localStorage.
+const key='pf-lab-v02',epochKey=key+'-epoch'
+const error=(code,retryable=false)=>Object.assign(Error(code),{code,retryable})
+export function playFirst({onClear=()=>{},onState=()=>{},transport=fetch}={}){
+  if(location.hostname!=='127.0.0.1')throw error('ORIGIN')
+  const epoch=()=>localStorage.getItem(epochKey)||'0'
+  let retiring
+  let s=JSON.parse(sessionStorage.getItem(key)||'null'),generation=0,timer
+  function clear(){
+    generation++
+    clearTimeout(timer)
+    s=null
+    sessionStorage.removeItem(key)
+    onClear()
+  }
+  function check(){
+    if(s&&(s.epoch!==epoch()||Date.now()>=s.until))clear()
+    return !!s
+  }
+  function save(){
+    clearTimeout(timer)
+    sessionStorage.setItem(key,JSON.stringify(s))
+    timer=setTimeout(()=>{if(s)nextPlayer().catch(()=>{})},Math.max(1,s.until-Date.now()))
+  }
+  async function send(op,b,token){
+    let res,data
+    try{
+      res=await transport('/v2/play-first/'+op,{method:'POST',cache:'no-store',redirect:'error',
+        headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},
+        body:JSON.stringify(b),signal:AbortSignal.timeout(8000)})
+      data=await res.json()
+    }catch{throw error('OFFLINE',true)}
+    if(!res.ok)throw error(data.code,data.retryable)
+    return data
+  }
+  async function nextPlayer(){
+    const token=s?.bearer||retiring
+    retiring=token
+    localStorage.setItem(epochKey,crypto.randomUUID())
+    clear()
+    if(!token)return {state:'reset'}
+    const result=await send('nextPlayer',{},token)
+    if(retiring===token)retiring=null
+    return result
+  }
+  async function call(op,b={}){
+    if(['next','nextPlayer'].includes(op))return nextPlayer()
+    check()
+    if(retiring)throw error('RESET_PENDING',true)
+    if(op==='guest'&&s)throw error('ACTIVE')
+    if(op!=='guest'&&!s)throw error('REVOKED')
+    const n=generation,e=epoch(),token=s?.bearer,at=Date.now()
+    const stale=()=>generation!==n||epoch()!==e
+    const body={...b}
+    if(!['guest','start','replay','transfer'].includes(op))body.runId??=s?.runId
+    if(['claim','rank','leaderboard','transfer'].includes(op))body.grant=s?.grant
+    onState('waiting',op)
+    try{
+      const out=await send(op,body,token)
+      if(stale())throw error('STALE')
+      if(op!=='guest'&&!check())throw error('STALE')
+      if(op==='guest'){
+        s={...out,epoch:e}
+        generation++
+        delete out.bearer
+      }
+      if(out.grant){s.grant=out.grant;delete out.grant}
+      if(['start','replay'].includes(op))s.runId=out.runId
+      if(op==='skip'&&s.runId===body.runId)delete s.runId
+      if(op!=='status')s.until=Math.min(s.expiresAt,at+s.idleMs)
+      save()
+      onState('success',op)
+      return out
+    }catch(err){
+      if(stale())throw error('STALE')
+      if(err.code==='REVOKED')clear()
+      onState(err.retryable?'retry':'failure',op,err.code)
+      throw err
+    }
+  }
+  const sync=()=>{
+    if(s&&s.epoch!==epoch())send('nextPlayer',{},s.bearer).catch(()=>{})
+    if(!check())onClear()
+  }
+  const hide=()=>onClear()
+  window.addEventListener('storage',sync)
+  window.addEventListener('pageshow',sync)
+  window.addEventListener('pagehide',hide)
+  if(check())save()
+  return {call,nextPlayer,current:()=>check()?s.runId:null,
+    dispose(){clearTimeout(timer);generation++;window.removeEventListener('storage',sync)
+      window.removeEventListener('pageshow',sync);window.removeEventListener('pagehide',hide)}}
+}
