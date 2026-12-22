@@ -1,34 +1,36 @@
-# 工程 B 交接
-基準 f1d46c8e60332b810f1749419f78ca5b97d79825，試玩頁 f9d822490653a383132929da9155f44729240330。Draft PR #53。僅新增 play-first 目錄。官網遊戲頁提供全螢幕及 github.io 入口。大廳 zones.js、lobby-launch.js 定義名稱與路徑，知識學院為區域，知識挑戰為按鈕。三個站內入口 universe/{tetris,rhythm,quiz}/，冒險設定指向 balloon-v-rush/rpg-continent1-universe/。不沿用舊身分交接。
-
-## 工程 A
-index.html 第二段 script 的 mock 是獨立同步記憶體介面。guestSession 含暫時 id、best。finish 建立 gameResult 與 pendingResult，欄位 game、score、session。player 為 name、avatar 索引與各遊戲 best。avatar 清單對應 cat1 dog1 boy1 girl1 cat2 dog2。claimResult(player 或 null) 消耗待領取結果，產生 leaderboard、personalRank、nearbyRanks、gap、praise。依個人最高排序，同分依陣列順序。nextPlayer 切換訪客，保留分頁內虛構玩家。未保存訪客可見當次工作階段最高分。正式串接前需按 Play First Contract v0.1 替換索引、身分驗證、非同步領取、防重送、錯誤重試與各遊戲計分規則。此版沒有正式授權能力。
-
-## 效能
-本機 file 開啟後 reload，至兩個 animation frame，再由 Playwright 點第一張卡至棋盤可見。單次毫秒數，含自動操作等待，不含網路或人為思考。直接遊戲卡 1 次操作，經子選單 2 次。
-|視窗|首頁|點擊及棋盤|合計|
-|---|---:|---:|---:|
-|1920×1080|45|43|88|
-|1366×768|44|41|85|
-|1280×800|48|56|104|
-|1024×768|47|55|102|
-|1180×820|48|56|104|
-|844×390|47|56|103|
-|667×375|47|56|103|
-|390×844|46|57|103|
-
-## 圖像
-依序由以下主分支 assets 檔轉 WebP 內嵌。現場圖示使用平台 emoji，外觀因裝置而異。探索地圖是壓縮靜態圖。正式動畫與遊戲未移植。
-- assets/ui/btn_tetris_idle.png
-- assets/ui/btn_rhythm_idle.png
-- assets/ui/btn_quiz_idle.png
-- assets/ui/btn_adventure_idle.png
-- assets/rpg/v_bust_happy.png
-- assets/universe_map_bg.png
-- assets/avatars/base/cat1.png
-- assets/avatars/base/dog1.png
-- assets/avatars/base/boy1.png
-- assets/avatars/base/girl1.png
-- assets/avatars/base/cat2.png
-- assets/avatars/base/dog2.png
+# 工程 B · Play First UX Test 2
+可回溯 Test 1 為 59fa893287511766d8edfff37c0e85c5a4f106eb，Test 2 試玩頁 6857632ef47cbae052eaea4253a915291e8bd8d7。固定預覽 https://b2ae3664.balloon-v-universe-staging.pages.dev/play-first/ ，現場加 ?mode=B。維持原 PR #53，未合併。只動 play-first。沿用 Test 1 staging 建置設定。
+## 操作改動
+遊戲卡一鍵開始。新建後自動保存直接進榜，移除一次點擊。首次提醒併入榜下方。已有身分時自動結算入榜。換人清除身分、待領取成績、近期局、訪客最高和畫面，不退出全螢幕。記憶體保留模擬帳號供找回，重整全部消失。測試頁允許快速切換，正式規劃改由工作人員設定。
+## 自驗
+Windows Chrome 159，Node 24。八種視窗均通過一般新建、保存、重玩破紀錄、已登入換遊戲、現場找回、返回確認、換人再按返回。主要按鈕及榜列邊界均在視窗。完整紀錄見 ZIP 的 qa.log、records.log、shots。
+|尺寸|輸入|結果|
+|---|---|---|
+|1920×1080|滑鼠|通過|
+|1366×768|滑鼠、全螢幕與換人後退出|通過|
+|1280×800|觸控模擬|通過|
+|1024×768|觸控模擬及現場連續十人|通過|
+|1180×820|觸控模擬|通過|
+|844×390|觸控模擬|通過|
+|667×375|含縮至 185 高度輸入|通過|
+|390×844|含縮至 430 高度輸入|通過|
+現場 10 人每人初玩及重玩 3 次，共 40 局。每輪檢查個人列，換人後返回確認無舊資料。另測 14 個情境及工程 D 兩個 session 模式。慢速為 2400ms mock，late 模擬換人後仍收到舊成功回應。第 158 名顯示 157、158、159 及 5 分差。無實體鍵盤、平板、Safari 或真實網路壓力驗證。
+## 大廳
+探索採靜態壓縮地圖。未載入正式大廳與模型。正式整合建議點擊探索後才建立隔離容器，等待 ready 才轉交必要狀態，離開後釋放音訊與事件。需要另一輪驗證小V、蓬蓬與 Eric 點擊放大。正式程式未改動。
+## 素材
+原一般封面、六張頭像、地圖、小V沿用 Test 1。新增派對島素材取自 vashyang1120/balloon-v-rush c1b152cf23fd5e1ded74a772f61bce0610bf0e3a，轉為 WebP 內嵌。
+- assets/adventure/ui/items/item_balloon260_bundle.png
+- assets/enemies/scorpion/scorpion_walk_01.png
+- assets/adventure/ui/items/item_balloon_hammer.png
+- minigames/volleyball/assets/volleyball_ball.png
+- minigames/whack-a-mole/assets/whack_hole_back.png
+- minigames/volleyball/assets/court/volleyball_arena_bg.png
+- assets/enemies/orange/orange_idle_01.png
+- assets/bosses/orange-king/orange_king_idle_01.png
+## 後續美術需求
+- 碰碰樂目前借用排球和長條氣球，需獨立碰撞氣球封面。
+- 打地鼠使用原蠍子、洞口、氣球槌。原版及歡樂版待核定差異識別。
+- 排球採原球及球場，網子是暫用 CSS。待核定正式網與對打構圖。
+- 找朋友借用正式貓狗頭像，找碴借用橘子與橘子王，需各自的配對、局部差異圖。
+- 迷你遊樂園及更多遊戲為現有圖像合成，待補專屬群像和入口美術。正式按鈕及示範局內圖示另行統一。
 
