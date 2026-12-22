@@ -22,13 +22,17 @@ try{
    const ops=[],port=await load({root:document.querySelector('#stage'),modeId,send:e=>ops.push(e)})
    const win=document.querySelector('iframe').contentWindow
    const s=win.miniSession
-   port.start(modeId);port.pause();port.resume();port.fullscreen(true)
+   const ticket={gameId:'whack-a-mole',modeId,runId:'fixture-'+modeId,seed:123456,rulesVersion:modeId==='classic'?'whack-a-mole-v0.1.4-test-1':'happy-test2'}
+   if(port.start(modeId,{...ticket,rulesVersion:'happy-test1'}))throw Error('accepted old version')
+   if(!port.start(modeId,ticket))throw Error('valid ticket rejected')
+   port.pause();port.resume();port.fullscreen(true)
    win.document.querySelector('#back').click()
    const paused=s.state
    port.resume()
    const old=win.WAM.Game.prototype.update
    win.WAM.Game.prototype.update=function(t){this.clock.t=30;old.call(this,t)}
    await new Promise(r=>setTimeout(r,220))
+   if(ops.at(-1).localEvidence.seed!==ticket.seed||ops.at(-1).mode!==modeId||ops.at(-1).runId!==ticket.runId)throw Error('wrong binding')
    port.nextPlayer()
    const clear=s.run===null&&s.result===null
    port.dispose()

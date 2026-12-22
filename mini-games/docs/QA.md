@@ -1,20 +1,16 @@
-# MG-01 Test 2 ｜ 驗收紀錄
+# Mini Games Framework Test 3 ｜ 驗收報告
 
-程式 73084bf，預覽 https://541b0aa0.balloon-v-universe-staging.pages.dev/mini-games/ 。Cloudflare Pages 已部署，Chrome 實際開啟比較頁、原版挑戰、歡樂指定直啟三個入口，返回出現確認視窗。線上首次載入仍可感到等待，未以本機時間代替網路時間。
+遊戲提交 2abff6f69d40b4f35555192c5e8bb90d9bd862da。部署 https://a908fd9d.balloon-v-universe-staging.pages.dev/mini-games/ 。Chrome 線上驗證歡樂版及經典版直啟、返回兩選項、暫停選單、展示模式暫停於 57% 時切換文案。首次線上遊戲讀取曾超過 14 秒。場地請先開啟固定網址暖機一局，保留同頁重玩，避免無痕視窗與跨預覽網域。
 
-## 回歸結果
+## 原版調查與比較
 
-- 原始核心 92 項通過，0 失敗。包含 2000 種子排程。Test 1 維持在 7565d0f。
-- tests/test2.cjs 直接監測 drawHammerAt，歡樂與原版兩段各記錄 720、69 次（各段含不同輸入，非單擊幀數）。檢查鼠標進場跟隨、不同角度、移出隱藏、觸控落點、切回滑鼠移除觸控揮擊。游標為 none，只有 pointerdown 可計分。金槌實際使用 hammerGold.webp。原版打橘子暫停提示後恢復，記錄 Cracked、Burst、Shards、重新充氣及普通槌。錄影為 Chrome 960×540 Canvas VP8，無聲，歡樂模式由一般槌打至金槌，供檢視動作。
-- 歡樂一般蠍子及橘子各 10，金槌各 20，王 20／40，無尖刺、爆槌與強制提醒。原版金槌敲王仍 20。兩模式往返、結算重送阻擋通過。王戰使用測試時鐘跳轉，錄影段為原速。
-- tests/browser.cjs 模擬 1920×1080、1366×768、1280×800、1180×820、1024×768、844×390、667×375，回傳鍵不遮九宮格，無頁面捲動。觸控後同洞滑鼠連按 12 次只計 10 分。返回及繼續、隱藏事件、自然 30 秒結算、10 次重玩及 10 次換人通過。重複測試將遊戲時鐘移至 29.99 秒。全程只見 localhost GET，localStorage 和 sessionStorage 為空。12 音效解碼成功，BGM 時間推進。
-- tests/host.cjs 依 B 介面分別掛載兩種模式，直接開始、暫停、恢復、返回 exit、同局唯一 finish、清除及卸載通過。未接 B 真實頁面或 A 資料庫。
-- 未做實機平板、實機混合觸控、喇叭聽測或長時記憶體壓測。無頭 Chrome 另開頁籤未確實隱藏舊頁，使用 visibilitychange 模擬。
+Adventure c1b152cf23fd5e1ded74a772f61bce0610bf0e3a。用 rpg-continent1-universe/main.js 的原始 advLoadRender 與 assets/adventure/entry-reliability.js 的 AdventureEntry 在獨立 Chrome 頁面實際渲染 WHACK 46% 並截圖，未啟動完整冒險或扣幣。rpg-dual-continent-test/main-live.js 同樣使用 drawHoles 與 storyAt。原版以 25/50/75% 分四段描述孩子扮地鼠、老師與孩子互動、遊戲由來。原圖保留當時稱呼。新版採核准的小V老師文案及模式對應橘子皮知識，歡樂版洞口不放尖刺。原版 loading/ 圖檔分飛行屋、狗、橘子及橘子王，WHACK 本身用程式九洞動畫。本次只移植該段，放大沿用現成蠍子與氣球槌。TRIVIA 與 LOADING_TRIVIA 分開，後者含乳膠、環保、柑橘油、小狗提示等。排球從冒險 iframe 載入，minigames/volleyball/main.js 各別處理角色、球場、球和音訊，課堂傳球故事在 AdventureEntry。MG-02 僅保留指定文字設定。YouTube Shorts 無法由網頁工具開啟，未從影片推測或補寫其他故事。
 
-## 效能
+## Chrome 本機結果
 
-Windows Chrome localhost，Resource Timing，單次取樣。Test 1 首次 18,150,621 bytes、48 請求。Test 2 首次 4,299,666 bytes、45 請求，減少 76.3%。含回應標頭 transferSize 4,313,166 bytes。開局後補王、王受擊、結算星靈，共 4,505,054 bytes、48 請求。10 次重玩無新請求，按鈕觸發到首幀繪製呼叫結束 0.9–1.4 ms，不含螢幕合成和防誤觸。
-
-測試伺服器 Cache-Control public,max-age=600，冷開比較頁 418.3 ms，暖開 203.3 ms，暖開 transferSize 0。已暖機直啟 82.7 ms。不同站台與網路不可直接外推。遊戲本體沒有安裝 Service Worker。
-
-manifest.json 列每檔原始容量、用途、轉檔容量和載入階段。20 張圖轉 WebP，透明品質 100，背景品質 84、其他 92。只縮小兩張對話立繪為寬 360，遊戲角色、槌子與特效保留原解析度。原音訊 13 檔不改。活動前各台平板以同一網址開一局，確認音量及金槌後留在同頁換人。避免無痕視窗、清快取及頻繁更換預覽網域。
+- 原版 92 通過、0 失敗。Test 2 槌子、金槌、破裂修復、兩版計分與王戰回歸通過。未改 game.js、scoring.js、schedule.js、hammer.js 或 render.js。
+- 1920×1080、1366×768、1280×800、1180×820、1024×768、844×390、667×375 模擬視窗驗證讀取文案邊界及遊戲操作區。實測自然 30 秒結算、同洞連點、暫停恢復、重玩及換人各 10 次（重複局快轉至 29.99 秒）。隱藏分頁以 visibilitychange 模擬。全程只見本機 GET，未接正式資料。
+- 強制 ground.webp 失敗，安全返回與重試成功。測試音樂與音效各自開關狀態、繼續沿用局號、重開新局號、返回恰有兩選項。無喇叭實測、實機平板或長時記憶體測量。
+- B 測試宿主兩版直接啟動、exit、finish、換人與卸載通過。另測 v0.2 形狀的虛構局號與 seed 綁定、舊版拒絕。未連線 A/B 真實部署。
+- Chrome localhost 單次 Resource Timing。比較頁首次 47 請求，4,311,864 bytes，含標頭 4,325,964 bytes，445 ms 可選。測試伺服器快取 600 秒，暖開 81 ms，transferSize 0。暖開直接遊玩 236 ms。整局約 4.52 MB、50 請求，重玩 10 次仍 50。採原版 WebP 未重新壓縮。切勿把本機時間當作遠端承諾。
+- 慢速測試依序增加每張 WebP 的回應延遲，實測 4.41 秒進場。MG01-loading.gif 由 82 張正常遊戲讀取截圖依時間串成，WebM 為同段無聲轉檔，並非展示頁循環。
