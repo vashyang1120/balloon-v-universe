@@ -177,11 +177,15 @@ async function load(){
   assets.loadAll()
   AU.preload()
   const since=performance.now()
+  let last=0,progress=since
   while(!session.events.signal.aborted){
     const statuses=Object.values(assets.report()),audio=AU.report()
     const ms=performance.now()-since
+    const count=statuses.filter(s=>s==='ok').length
+    if(count!==last){last=count;progress=performance.now()}
+    card.querySelector('p').textContent='準備中　'+count+' / '+statuses.length
     if(statuses.every(s=>s==='ok')&&(ms>5000||(!Object.values(audio.sfx).includes('loading')&&audio.bgm==='ok')))return
-    if(statuses.includes('failed')||ms>45000)throw Error('load')
+    if(statuses.includes('failed')||performance.now()-progress>120000)throw Error('load')
     await new Promise(resolve=>setTimeout(resolve,40))
   }
 }

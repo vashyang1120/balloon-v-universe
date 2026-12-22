@@ -26,7 +26,7 @@
       if (i >= bases.length) { onFail(); return; }
       var src = bases[i++] + path;
       var controller = new AbortController();
-      var timer = setTimeout(function () { controller.abort(); }, 6000);
+      var timer = setTimeout(function () { controller.abort(); }, 30000);
       fetch(src, { signal: controller.signal }).then(function (r) {
         if (!r.ok) throw new Error(r.status);
         return r.arrayBuffer();
