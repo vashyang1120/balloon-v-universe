@@ -1,8 +1,12 @@
-# Play First Contract v0.2 ｜ B、D 共用
+# Play First Contract v0.3 ｜ B、D 共用
 
 本機 POST /v2/play-first/{op}，Content-Type application/json，guest 以外均需 Authorization: Bearer <本輪憑證>。成功 200，錯誤 400/403/503，JSON {code,retryable}。時間戳與期限為 Unix 毫秒，局長及遊戲時鐘為秒。只允許虛構玩家。禁止在 URL 放置證明或傳 playerId。
 
-## v0.1 差異
+## v0.3 統一欄位
+
+所有局由伺服器產生 runId、seed，鎖定 gameId、modeId、rulesVersion 與 boardId。start/replay、status、finish、claim、rank 均帶回這四欄。board 為舊版回應別名，不用於請求。送出相異的模式、版本、seed 或 boardId 會拒絕。completedAt 取首次驗分成功的伺服器時間，重送不會更新。v0.2 舊資料無此時間時回 null。新增 board 查詢與 reset 別名。
+
+## 承接 v0.1 至 v0.2
 
 保留 rank、next，別名 leaderboard、nextPlayer。新增 transfer。start/replay 加 modeId 和 rulesVersion；finish 改由 localEvidence 提交待核對的輸入，服務端重算並儲存結算摘要與請求摘要。v0.1 測試 evidence 字串無效。新增榜單欄位。此版無公開接線，舊四款仍由原服務負責。範例見 [examples.json](examples.json)，$ 變數須替換，固定 seed 只供離線重播，HTTP 必須使用當局回應。
 
@@ -18,17 +22,41 @@
 | claim | runId, grant | state=claimed, submissionId=runId, slot=null, board, currentScore, firstCompletion, newBest。首次不另標突破 |
 | rank / leaderboard | runId, grant | state=ranked, total, me, top3, rows, gap, best, currentScore, firstCompletion, newBest |
 | skip | runId | state=discarded，刪除結果，不能再認領。可 replay |
-| next / nextPlayer | {} | state=reset，刪除整輪訪客、待領、授權與相關移轉票，保留已認領歷史。重送安全 |
+| board | gameId, modeId, rulesVersion，綁定後需 grant | 不必先玩該模式，空榜 state=empty，未上榜 me、best、gap、lastPlay 為 null，playCount=0 |
+| reset / next / nextPlayer | {} | state=reset，刪除整輪訪客、待領、授權與相關移轉票，保留已認領歷史。重送安全 |
 
-榜鍵 gameId + modeId + rulesVersion。每人取最高，同分依首次取得該分的認領順序。名次逐一遞增。rows 包含本人前後各二人，top3 另回，gap 為上一名最佳分減本人最佳分，榜首 null，同分 0。每列僅回 rank, score, mine, displayId, baseAvatarKey。暱稱與頭像屬測試公開榜資料，不回授權或私人歷史。首次及突破旗標以該次認領交易為準，best 為查詢時最新紀錄。
+榜鍵 gameId + modeId + boardId。版本是否共榜由 boards.mjs 明列。每人取最高，同分並列如 1、1、3，以首次取得該最佳分的交易順序穩定顯示。rows 取本人前後各兩列，top3 為前三列。gap 取上一個嚴格較高分減本人最佳，並列第一回 null。rank 與 board 另回 playCount 及 lastPlay（runId、score、completedAt、rulesVersion），按完成時間倒序，時間相同以交易順序決定。僅統計已認領成績。每列僅回 rank, score, mine, displayId, baseAvatarKey。暱稱與頭像屬測試公開榜資料，不回授權或私人歷史。首次及突破旗標以該次認領交易為準，best 為查詢時最新紀錄。
 
 ## 工程 B
+
+```js
+// api 已建立訪客。mode=B 只設定現場 UI，難度取選單實際值
+const happy={gameId:'whack-a-mole',modeId:'happy',rulesVersion:'happy-test2'}
+const classic={gameId:'whack-a-mole',modeId:'classic',rulesVersion:'whack-a-mole-v0.1.4-test-1'}
+const [h,c]=await Promise.all([api.call('board',happy),api.call('board',classic)])
+// 結算後確認新玩家或 recover；已有授權可直接領取
+await api.call('create',{displayId:'測試甲',baseAvatarKey:'cat1'})
+await api.call('claim')
+const ranking=await api.call('rank')
+```
+
+未上榜不顯示虛構名次。最佳分為 0 時仍顯示 0。
 
 從測試同源 /adapter.mjs 匯入 playFirst，見 README。每頁單一實例，重掛前 dispose。call(op,body) 回 Promise。adapter 保管 bearer、grant，不回傳給 UI，自動補目前 runId 及 grant，多局請指定 runId。current() 用於判斷是否有目前局。重新整理先查 status，claimed 再查 rank。結算先呈現本次分數，再詢問是否初玩，確認保存才 claim，skip 可直接 replay。原 gameResult.game 對應 gameId，personalRank=me.rank，nearbyRanks=rows，praise 依 firstCompletion、newBest 選擇。onState 收 waiting/success/failure/retry、op、錯誤碼；等待中停用重複按鈕。onClear 必須同步移除姓名、頭像、榜單、舊結果、對話、遊戲狀態和快取，pagehide 也會呼叫。pageshow 需重新驗證再渲染。下一位按 nextPlayer()，等 reset 才開新輪次。
 
 ## 工程 D
 
-MG-01A 使用 whack-a-mole / classic / whack-a-mole-v0.1.4-test-1，MG-01B 使用 whack-a-mole / happy / happy-test1。boardId 對應 modeId，後端自行決定。MiniSession.start 需先等 start/replay 回應，取代本機 UUID 與 WAM.newSeed()，再啟動遊戲。保留同一 requestId 供重試。原 mock 事件只能本機用，不可將已玩完的舊局改標上傳。
+```js
+import {fromMini,settlement} from '/adapter.mjs'
+// event 是 MiniSession 開局事件。請將此段放在遊戲時鐘起跑前
+const r=await api.call('start',fromMini(event))
+// D 必須改用 r.runId、r.seed、r.boardId，遊玩結束後才呼叫
+const finish=d=>api.call('finish',settlement(r,d))
+```
+
+D Test 2 已用 modeId。舊事件只有 mode 時 fromMini 僅接受 happy 或 classic，兩欄互斥時拒絕。不得傳入 URL 的 mode=B。下方為直接組裝的等價範例。
+
+MG-01A 使用 whack-a-mole / classic / whack-a-mole-v0.1.4-test-1，MG-01B 使用 whack-a-mole / happy / happy-test2。boardId 對應 modeId，後端自行決定。MiniSession.start 需先等 start/replay 回應，取代本機 UUID 與 WAM.newSeed()，再啟動遊戲。保留同一 requestId 供重試。原 mock 事件只能本機用，不可將已玩完的舊局改標上傳。
 
 ```js
 // r 為開局回應。d 是以 r.seed 實際跑完的 D 結算資料

@@ -1,6 +1,8 @@
-# Play First Backend Test 1 · 工程 A
+# Play First Backend Test 2 · 工程 A
 
-2026-12-23，僅供隔離測試。從 Survey 1 f397ef3c6009f88550224e102f2b223975f3b948 建立，與當時 main f1d46c8e60332b810f1749419f78ca5b97d79825 比較無落後提交。此目錄獨立於舊 lab，不使用舊 token、狀態列或 Worker。只註冊 MG-01。沒有部署指令、Firebase、正式帳號或發獎路徑。
+2026-12-23，僅供隔離測試。承接 a3e05a2，沿用 backend-test1 路徑、SQLite 檔名與 adapter 儲存鍵。此目錄獨立於舊 lab，不使用舊 token、狀態列或 Worker。只註冊 MG-01。沒有部署指令、Firebase、正式帳號或發獎路徑。
+
+歡樂版與經典版共用玩家，分開統計。工程 ZIP 從解壓根目錄執行相同指令。既有資料庫首次開啟會自動升級，請先停服務備份。詳見 HANDOFF。
 
 ## 執行
 
@@ -17,7 +19,7 @@ node server.mjs
 const {playFirst}=await import('/adapter.mjs')
 const api=playFirst({onState:console.log,onClear:()=>document.querySelector('main').replaceChildren()})
 await api.call('guest')
-const r=await api.call('start',{gameId:'whack-a-mole',modeId:'happy',rulesVersion:'happy-test1',requestId:crypto.randomUUID()})
+const r=await api.call('start',{gameId:'whack-a-mole',modeId:'happy',rulesVersion:'happy-test2',requestId:crypto.randomUUID()})
 await new Promise(resolve=>setTimeout(resolve,30100))
 const result=await api.call('finish',{gameId:r.gameId,modeId:r.modeId,rulesVersion:r.rulesVersion,
   runId:r.runId,score:0,hitCount:0,missCount:0,combo:0,duration:30,completed:true,
@@ -32,7 +34,8 @@ await api.nextPlayer()
 第二個終端在同一目錄執行以下測試。每次建立獨立暫存資料庫，不修改手動驗收資料。
 
 ```sh
-node --test ../test.mjs http.test.mjs
+node --test ../test.mjs http.test.mjs modes.test.mjs
+node d-rules.cjs
 node smoke.mjs
 # 瀏覽器測試需另有 Playwright 可由 require 解析，並安裝 Chrome
 node --test browser.test.mjs

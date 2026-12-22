@@ -44,7 +44,7 @@ export function playFirst({onClear=()=>{},onState=()=>{},transport=fetch}={}){
     return result
   }
   async function call(op,b={}){
-    if(['next','nextPlayer'].includes(op))return nextPlayer()
+    if(['next','nextPlayer','reset'].includes(op))return nextPlayer()
     check()
     if(retiring)throw error('RESET_PENDING',true)
     if(op==='guest'&&s)throw error('ACTIVE')
@@ -52,8 +52,8 @@ export function playFirst({onClear=()=>{},onState=()=>{},transport=fetch}={}){
     const n=generation,e=epoch(),token=s?.bearer,at=Date.now()
     const stale=()=>generation!==n||epoch()!==e
     const body={...b}
-    if(!['guest','start','replay','transfer'].includes(op))body.runId??=s?.runId
-    if(['claim','rank','leaderboard','transfer'].includes(op))body.grant=s?.grant
+    if(!['guest','start','replay','transfer','board'].includes(op))body.runId??=s?.runId
+    if(['claim','rank','leaderboard','transfer','board'].includes(op))body.grant=s?.grant
     onState('waiting',op)
     try{
       const out=await send(op,body,token)
@@ -90,4 +90,19 @@ export function playFirst({onClear=()=>{},onState=()=>{},transport=fetch}={}){
   return {call,nextPlayer,current:()=>check()?s.runId:null,
     dispose(){clearTimeout(timer);generation++;window.removeEventListener('storage',sync)
       window.removeEventListener('pageshow',sync);window.removeEventListener('pagehide',hide)}}
+}
+
+export function fromMini(d){
+  const modeId=d.modeId??d.mode
+  if(!['classic','happy'].includes(modeId)||('mode' in d&&d.mode!==modeId))throw error('RULES')
+  const {gameId,rulesVersion,requestId}=d
+  return {gameId,modeId,rulesVersion,requestId}
+}
+export function settlement(r,d){
+  const {runId,gameId,modeId,rulesVersion,boardId}=r
+  if(d.mock||d.runId!==runId||d.gameId!==gameId||fromMini(d).modeId!==modeId||
+      d.rulesVersion!==rulesVersion||d.localEvidence?.seed!==r.seed||
+      (d.boardId!==undefined&&d.boardId!==boardId))throw error('BINDING')
+  const {score,duration,hitCount,missCount,combo,completed,localEvidence}=d
+  return {runId,gameId,modeId,rulesVersion,boardId,score,duration,hitCount,missCount,combo,completed,localEvidence}
 }

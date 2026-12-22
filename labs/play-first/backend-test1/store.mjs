@@ -1,6 +1,7 @@
 import {DatabaseSync} from 'node:sqlite'
 import {randomBytes,randomUUID,randomInt,createHash,createHmac} from 'node:crypto'
-import {check,versions,verify} from './verify.mjs'
+import {scope,migrate,ranking} from './boards.mjs'
+import {check,verify} from './verify.mjs'
 const secret=()=>randomBytes(32).toString('base64url')
 const hash=s=>createHash('sha256').update(s).digest('hex')
 const canonical=v=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?
@@ -21,6 +22,7 @@ export function openStore(file,{now=Date.now,idle=120000,pending=1800000,lease=2
   CREATE TABLE IF NOT EXISTS tickets(digest TEXT PRIMARY KEY,src TEXT,dest TEXT,pid TEXT,expires INTEGER);
   CREATE INDEX IF NOT EXISTS byBoard ON scores(game,mode,version,pid,score DESC);
   `)
+  migrate(db)
   const one=(q,...a)=>db.prepare(q).get(...a)
   const exec=(q,...a)=>db.prepare(q).run(...a)
   function clean(t=now()){
@@ -54,10 +56,15 @@ export function openStore(file,{now=Date.now,idle=120000,pending=1800000,lease=2
       exec('INSERT INTO tickets VALUES(?,?,?,?,?)',hash(proof),gid,b.pairId,g.pid,t+60000)
       return {proof,expiresAt:t+60000}
     }
+    if(op==='board'){
+      const key=scope(b)
+      if(g.pid)auth()
+      return ranking(db,key,g.pid)
+    }
     if(['start','replay'].includes(op)){
       const {gameId,modeId,rulesVersion,requestId}=b
-      check(gameId==='whack-a-mole'&&typeof modeId==='string'&&Object.hasOwn(versions,modeId)
-        &&rulesVersion===versions[modeId],'RULES')
+      const key=scope(b)
+      check(!('seed' in b)&&!('runId' in b),'BINDING')
       check(typeof requestId==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(requestId),'KEY')
       let r=one('SELECT * FROM runs WHERE gid=? AND req=?',gid,requestId)
       if(!r){
@@ -67,19 +74,23 @@ export function openStore(file,{now=Date.now,idle=120000,pending=1800000,lease=2
         r=one('SELECT * FROM runs WHERE id=?',id)
       }
       check(r.mode===modeId&&r.version===rulesVersion,'CONFLICT')
-      return {runId:r.id,gameId,modeId,rulesVersion,seed:r.seed,state:r.state,startedAt:r.started}
+      return {...key,runId:r.id,seed:r.seed,state:r.state,startedAt:r.started}
     }
     check(typeof b.runId==='string','RUN')
     const r=one('SELECT * FROM runs WHERE gid=? AND id=?',gid,b.runId)
     check(r,'RUN')
-    const board=[r.game,r.mode,r.version],result=JSON.parse(r.result)
-    if(op==='status')return {state:r.state,result,expiresAt:r.deadline}
+    const key=scope({gameId:r.game,modeId:r.mode,rulesVersion:r.version})
+    check(!('mode' in b)&&!('board' in b),'BINDING')
+    for(const [field,val] of Object.entries({...key,seed:r.seed}))
+      check(!(field in b)||b[field]===val,'BINDING')
+    const board=[r.game,r.mode,key.boardId],result=JSON.parse(r.result)
+    if(op==='status')return {...key,runId:r.id,seed:r.seed,state:r.state,result,expiresAt:r.deadline}
     if(op==='finish'){
       const digest=hash(canonical(b))
       if(result){check(digest===r.digest,'CONFLICT');return result}
       check(r.state==='playing','STATE')
       const stats=verify(r,b,t)
-      const out={state:'pending',runId:r.id,gameId:r.game,modeId:r.mode,rulesVersion:r.version,
+      const out={...key,completedAt:t,state:'pending',runId:r.id,gameId:r.game,modeId:r.mode,rulesVersion:r.version,
         board:r.mode,kind:'complete',...stats,expiresAt:Math.min(t+pending,g.expires)}
       exec("UPDATE runs SET state='pending',deadline=?,digest=?,result=? WHERE id=?",out.expiresAt,digest,JSON.stringify(out),r.id)
       return out
@@ -108,32 +119,24 @@ export function openStore(file,{now=Date.now,idle=120000,pending=1800000,lease=2
     }
     auth()
     if(op==='claim'&&r.state==='pending'){
-      const prev=one('SELECT MAX(score) best FROM scores WHERE game=? AND mode=? AND version=? AND pid=?',...board,g.pid).best
-      exec('INSERT INTO scores(run,pid,game,mode,version,score,first,improved) VALUES(?,?,?,?,?,?,?,?)',
-        r.id,g.pid,...board,result.score,Number(prev===null),Number(prev!==null&&result.score>prev))
+      const prev=one('SELECT MAX(score) best FROM scores WHERE game=? AND mode=? AND boardId=? AND pid=?',...board,g.pid).best
+      exec('INSERT INTO scores(run,pid,game,mode,boardId,version,score,first,improved,completedAt) VALUES(?,?,?,?,?,?,?,?,?,?)',
+        r.id,g.pid,...board,r.version,result.score,Number(prev===null),Number(prev!==null&&result.score>prev),result.completedAt??null)
       exec("UPDATE runs SET state='claimed',deadline=? WHERE id=?",g.expires,r.id)
     }
     const rec=one('SELECT * FROM scores WHERE run=? AND pid=?',r.id,g.pid)
     check(rec,'STATE')
-    const flags={firstCompletion:!!rec.first,newBest:!!rec.improved,currentScore:rec.score}
+    const flags={...key,runId:r.id,completedAt:rec.completedAt,firstCompletion:!!rec.first,newBest:!!rec.improved,currentScore:rec.score}
     if(op==='claim')return {state:'claimed',submissionId:r.id,board:r.mode,slot:null,...flags}
     check(op==='rank','OP')
-    const rows=db.prepare(`WITH attempts AS (
-      SELECT *,row_number() OVER(PARTITION BY pid ORDER BY score DESC,seq) choice FROM scores
-      WHERE game=? AND mode=? AND version=?)
-      SELECT row_number() OVER(ORDER BY score DESC,seq) rank,score,pid=? mine,
-      name displayId,avatar baseAvatarKey FROM attempts JOIN players ON players.id=pid
-      WHERE choice=1 ORDER BY rank`).all(...board,g.pid).map(x=>({...x,mine:!!x.mine}))
-    const i=rows.findIndex(x=>x.mine)
-    return {state:'ranked',...flags,me:rows[i],best:rows[i].score,total:rows.length,
-      top3:rows.slice(0,3),rows:rows.slice(Math.max(i-2,0),i+3),gap:i?rows[i-1].score-rows[i].score:null}
+    return {...ranking(db,key,g.pid),...flags}
   }
   function call(op,b,token){
     const t=now()
     clean(t)
     db.exec('BEGIN IMMEDIATE')
     try{
-      const out=dispatch(({leaderboard:'rank',nextPlayer:'next'})[op]||op,b,token,t)
+      const out=dispatch(({leaderboard:'rank',nextPlayer:'next',reset:'next'})[op]||op,b,token,t)
       db.exec('COMMIT')
       return out
     }catch(e){db.exec('ROLLBACK');throw e}

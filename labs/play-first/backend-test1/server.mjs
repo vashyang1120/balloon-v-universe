@@ -18,7 +18,7 @@ export async function serve(file,opts={}){
         const js=req.url==='/adapter.mjs'
         res.setHeader('Content-Type',js?'text/javascript':'text/html;charset=utf-8')
         return res.end(js?readFileSync(new URL('./adapter.mjs',import.meta.url)):
-          '<!doctype html><title>Play First lab</title><main>Play First v0.2 · localhost</main>')
+          '<!doctype html><title>Play First lab</title><main>Play First v0.3 · localhost</main>')
       }
       const op=req.url.match(/^\/v2\/play-first\/([A-Za-z]+)$/)?.[1]
       check(op&&req.method==='POST'&&req.headers['content-type']?.split(';')[0]==='application/json','REQUEST')

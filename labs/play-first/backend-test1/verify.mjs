@@ -1,21 +1,20 @@
-// D snapshot 7565d0f; rules are static, never evaluate a request.
+// D snapshot 0835887; rules are static, never evaluate a request.
 import {readFileSync} from 'node:fs'
 import vm from 'node:vm'
 const ctx=vm.createContext({})
 for(const file of ["config","core","schedule","holes","hammer","goldring","boss","scoring","game"])
   vm.runInContext(readFileSync(new URL('./rules/'+file+'.js',import.meta.url),'utf8'),ctx)
 const {WAM}=ctx
-export const versions={classic:WAM.CONFIG.VERSION,happy:'happy-test1'}
+export const versions={classic:WAM.CONFIG.VERSION,happy:'happy-test2'}
 export function check(ok,code='INVALID'){
   if(!ok) throw Object.assign(new Error(code),{codePF:code})
 }
 export function simulate(mode,seed,inputs){
   const happy=mode==='happy', C=WAM.CONFIG
-  C.BREAK_DURATION=happy?.35:1.5
-  C.SPIRIT_MAX_REMINDERS=happy?0:1
   const grid=new WAM.HoleGrid()
-  grid.setMode(true)
+  grid.setMode(true,happy)
   const game=new WAM.Game(grid)
+  game.happy=happy
   const originalHit=grid.hitTest.bind(grid)
   // D play.js happy schedule and hit slop
   function happySchedule(){
@@ -26,7 +25,7 @@ export function simulate(mode,seed,inputs){
       let hole=4
       if(i)do{hole=Math.floor(rand()*9)}while(hole===prev||game.rings.rings.some(r=>r.hole===hole&&s+d+.15>r.from&&s<r.to+.15))
       prev=hole
-      return {id:i+1,hole,s,d,e:Math.min(s+d,27),type:[7,14].includes(i)?'orange':i===8?'spike':'scorpion',period:game.periodAt(s).id,hitAt:null}
+      return {id:i+1,hole,s,d,e:Math.min(s+d,27),type:[4,7,8,11,14].includes(i)?'orange':'scorpion',period:game.periodAt(s).id,hitAt:null}
     })
   }
   grid.hitTest=(x,y,b)=>{
@@ -41,7 +40,6 @@ export function simulate(mode,seed,inputs){
     }
     return slot
   }
-  
   game.reset(seed)
   if(happy) happySchedule()
   game.start(0)

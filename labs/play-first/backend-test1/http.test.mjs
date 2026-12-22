@@ -70,7 +70,8 @@ test('skip persists, replay, personal record and independent difficulty',async t
   const a=await setup(t),g=await a.guest(),r=await g.round()
   await g.send('skip',r)
   await a.restart()
-  assert.deepEqual(await g.send('status',r),{state:'discarded',result:null,expiresAt:1830000})
+  const skipped=await g.send('status',r)
+  assert.deepEqual([skipped.state,skipped.result,skipped.expiresAt],['discarded',null,1830000])
   await assert.rejects(g.send('create',{...r,...profile(1)}),/STATE/)
   const x=await g.send('replay',startBody())
   a.advance(30000)
@@ -147,19 +148,19 @@ test('200 synthetic players, rank windows, score ties, separate games and versio
   }
   a.sql(db=>{
     const row=db.prepare('SELECT game,mode,version FROM scores LIMIT 1').get()
-    const insert=db.prepare('INSERT INTO scores(run,pid,game,mode,version,score,first,improved) VALUES(?,?,?,?,?,?,1,0)')
+    const insert=db.prepare('INSERT INTO scores(run,pid,game,mode,version,score,first,improved,boardId) VALUES(?,?,?,?,?,?,1,0,?)')
     for(let i=1;i<=200;i++){
       if(!ranks.includes(i))db.prepare('INSERT INTO players VALUES(?,?,?)').run('id'+i,profile(i).displayId,'cat1')
       const pid=db.prepare('SELECT id FROM players WHERE name=?').get(profile(i).displayId).id
-      insert.run('s'+i,pid,row.game,row.mode,row.version,201-(i===2?1:i))
-      insert.run('g'+i,pid,'other',row.mode,row.version,9999)
-      insert.run('v'+i,pid,row.game,row.mode,'different',9999)
+      insert.run('s'+i,pid,row.game,row.mode,row.version,201-(i===2?1:i),row.mode)
+      insert.run('g'+i,pid,'other',row.mode,row.version,9999,row.mode)
+      insert.run('v'+i,pid,row.game,row.mode,'different',9999,'incompatible')
     }
   })
   for(const {i,g,c} of clients){
     const b=await g.send('rank',c)
-    assert.deepEqual([b.total,b.me.rank,b.top3.length,b.gap],[200,i,3,i===1?null:i===2?0:1])
-    assert.deepEqual(b.rows.map(x=>x.rank),[i-2,i-1,i,i+1,i+2].filter(x=>x>=1&&x<=200))
+    assert.deepEqual([b.total,b.me.rank,b.top3.length,b.gap],[200,i===2?1:i,3,i<=2?null:1])
+    assert.deepEqual(b.rows.map(x=>x.rank),[i-2,i-1,i,i+1,i+2].filter(x=>x>=1&&x<=200).map(n=>n===2?1:n))
     assert.ok(b.rows.some(x=>x.mine)&&!JSON.stringify(b).includes('pid'))
   }
 })
@@ -167,7 +168,7 @@ test('200 synthetic players, rank windows, score ties, separate games and versio
 import examples from './examples.json' with {type:'json'}
 test('D classic and happy example payloads match pinned replay',()=>{
   for(const {started,finish} of examples.rounds)
-    assert.deepEqual(finishBody(started,finish.localEvidence.inputs),finish)
+    assert.deepEqual({...finishBody(started,finish.localEvidence.inputs),boardId:started.modeId},finish)
 })
 test('retention longer than tablet idle never preserves private state',async t=>{
   const a=await setup(t),g=await a.guest(),r=await g.round()
@@ -177,4 +178,96 @@ test('retention longer than tablet idle never preserves private state',async t=>
   a.advance(1)
   await assert.rejects(g.send('claim',c),/REVOKED/)
   assert.equal(a.sql(db=>db.prepare('SELECT count(*) n FROM runs').get().n),0)
+})
+
+import {reference} from './d-reference.mjs'
+import {settlement} from './adapter.mjs'
+async function player(a,n){
+  const {send}=await a.guest()
+  let auth,first=true
+  async function play(mode,points){
+    const r=await send(first?'start':'replay',startBody(mode))
+    const d=reference(mode,r.seed)
+    let last=-1
+    for(const x of d.targets){
+      if(d.result().score>=points)break
+      if(x.type!=='scorpion'||x.s-last<.15)continue
+      d.hit(x.s+.12,x.hole)
+      last=x.s
+    }
+    assert.equal(d.result().score,points)
+    a.advance(30000)
+    const result=await send('finish',settlement(r,{...r,...d.result()}))
+    if(first)auth=await send('create',{runId:r.runId,...profile(n)})
+    first=false
+    const body={...auth,runId:r.runId,modeId:mode,boardId:r.boardId}
+    const receipt=await send('claim',body)
+    assert.equal(receipt.completedAt,result.completedAt)
+    assert.deepEqual(await send('claim',body),receipt)
+    return send('rank',body)
+  }
+  return {play,board:mode=>send('board',{...auth,...startBody(mode)})}
+}
+test('100/50 same identity, independent improvements, last play and restart',async t=>{
+  const a=await setup(t,{idle:900000}),p=await player(a,1)
+  const happy=await p.play('happy',100),classic=await p.play('classic',50)
+  assert.deepEqual([happy.best,classic.best,happy.me.displayId===classic.me.displayId],[100,50,true])
+  assert.equal((await p.play('happy',110)).newBest,true)
+  assert.equal((await p.board('classic')).best,50)
+  assert.equal((await p.play('classic',60)).newBest,true)
+  assert.equal((await p.board('happy')).best,110)
+  await p.play('happy',0)
+  await a.restart()
+  const h=await p.board('happy'),c=await p.board('classic')
+  assert.deepEqual([h.best,h.playCount,h.lastPlay.score,c.best,c.playCount,c.lastPlay.score],[110,3,0,60,2,60])
+  assert.ok(c.lastPlay.completedAt<h.lastPlay.completedAt)
+})
+test('empty, zero, tied positions 1/1/3, stable order and isolated competitors',async t=>{
+  const a=await setup(t,{idle:900000}),p=await player(a,1),q=await player(a,2),z=await player(a,3)
+  const empty=await z.board('classic')
+  assert.deepEqual([empty.state,empty.me,empty.total,empty.best,empty.rows.length],['empty',null,0,null,0])
+  assert.equal((await z.play('classic',0)).firstCompletion,true)
+  await p.play('happy',100)
+  await q.play('happy',100)
+  assert.equal((await z.board('classic')).me.rank,1)
+  const r=await z.play('happy',0)
+  assert.deepEqual(r.rows.map(x=>x.rank),[1,1,3])
+  assert.equal(r.gap,100)
+  await p.play('happy',100)
+  await a.restart()
+  assert.deepEqual((await z.board('happy')).rows,r.rows)
+  assert.equal((await q.board('happy')).me.rank,1)
+  assert.equal((await q.board('happy')).gap,null)
+})
+test('mode, board, seed and version locked through claim, no future games',async t=>{
+  const a=await setup(t),{send}=await a.guest()
+  for(const change of [{modeId:'B'},{rulesVersion:'happy-test1'},{boardId:'classic'},
+    ...['MG-02','MG-03','MG-04','MG-05'].map(gameId=>({gameId}))])
+    await assert.rejects(send('start',{...startBody(),...change}),/RULES|BINDING/)
+  const r=await send('start',startBody())
+  a.advance(30000)
+  await assert.rejects(send('finish',{...finishBody(r),boardId:'other'}),/BINDING/)
+  await send('finish',finishBody(r))
+  const auth=await send('create',{...profile(5),runId:r.runId})
+  for(const change of [{modeId:'classic'},{mode:'classic'},{boardId:'other'},{seed:42},{rulesVersion:'happy-test1'}])
+    await assert.rejects(send('claim',{runId:r.runId,...auth,...change}),/BINDING/)
+  await send('reset')
+  await assert.rejects(send('status',r),/REVOKED/)
+})
+test('migrate v0.2 scores exactly once, keep classic, archive old happy, quarantine unknown',async t=>{
+  const a=await setup(t)
+  a.sql(db=>db.exec(`DROP TABLE scores;
+    CREATE TABLE scores(seq INTEGER PRIMARY KEY,run TEXT UNIQUE,pid TEXT,game TEXT,
+      mode TEXT,version TEXT,score INTEGER,first INTEGER,improved INTEGER);
+    INSERT INTO players VALUES('old','舊測試','dog1');
+    INSERT INTO scores VALUES
+      (1,'a','old','whack-a-mole','classic','whack-a-mole-v0.1.4-test-1',50,1,0),
+      (2,'b','old','whack-a-mole','happy','happy-test1',100,1,0),
+      (3,'c','old','whack-a-mole','happy','unknown',999,0,1);`))
+  await a.restart()
+  await a.restart()
+  const g=await a.guest()
+  assert.equal((await g.send('board',startBody('classic'))).total,1)
+  assert.equal((await g.send('board',startBody('happy'))).total,0)
+  assert.deepEqual(a.sql(db=>db.prepare('SELECT boardId FROM scores ORDER BY seq').all().map(x=>x.boardId)),['classic','happy-v1',null])
 })

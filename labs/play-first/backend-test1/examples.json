@@ -1,27 +1,28 @@
 {
-  "version": "0.2",
+  "version": "0.3",
   "guest": {},
   "rounds": [
     {
       "start": {
         "gameId": "whack-a-mole",
         "modeId": "happy",
-        "rulesVersion": "happy-test1",
+        "rulesVersion": "happy-test2",
         "requestId": "demo-happy"
       },
       "started": {
         "gameId": "whack-a-mole",
         "modeId": "happy",
-        "rulesVersion": "happy-test1",
+        "rulesVersion": "happy-test2",
         "runId": "$happy",
         "seed": 123456,
         "startedAt": 0,
-        "state": "playing"
+        "state": "playing",
+        "boardId": "happy"
       },
       "finish": {
         "gameId": "whack-a-mole",
         "modeId": "happy",
-        "rulesVersion": "happy-test1",
+        "rulesVersion": "happy-test2",
         "runId": "$happy",
         "score": 10,
         "hitCount": 1,
@@ -45,12 +46,13 @@
               "touch"
             ]
           ]
-        }
+        },
+        "boardId": "happy"
       },
       "pending": {
         "gameId": "whack-a-mole",
         "modeId": "happy",
-        "rulesVersion": "happy-test1",
+        "rulesVersion": "happy-test2",
         "runId": "$happy",
         "score": 10,
         "hitCount": 1,
@@ -61,7 +63,9 @@
         "state": "pending",
         "board": "happy",
         "kind": "complete",
-        "expiresAt": 1830000
+        "expiresAt": 1830000,
+        "boardId": "happy",
+        "completedAt": 30000
       }
     },
     {
@@ -78,7 +82,8 @@
         "runId": "$classic",
         "seed": 123456,
         "startedAt": 0,
-        "state": "playing"
+        "state": "playing",
+        "boardId": "classic"
       },
       "finish": {
         "gameId": "whack-a-mole",
@@ -107,7 +112,8 @@
               "touch"
             ]
           ]
-        }
+        },
+        "boardId": "classic"
       },
       "pending": {
         "gameId": "whack-a-mole",
@@ -123,7 +129,9 @@
         "state": "pending",
         "board": "classic",
         "kind": "complete",
-        "expiresAt": 1830000
+        "expiresAt": 1830000,
+        "boardId": "classic",
+        "completedAt": 30000
       }
     }
   ],
@@ -153,7 +161,13 @@
     "slot": null,
     "firstCompletion": true,
     "newBest": false,
-    "currentScore": 10
+    "currentScore": 10,
+    "gameId": "whack-a-mole",
+    "modeId": "happy",
+    "boardId": "happy",
+    "rulesVersion": "happy-test2",
+    "runId": "$happy",
+    "completedAt": 30000
   },
   "rank": {
     "state": "ranked",
@@ -222,7 +236,20 @@
         "displayId": "測試5",
         "baseAvatarKey": "cat1"
       }
-    ]
+    ],
+    "gameId": "whack-a-mole",
+    "modeId": "happy",
+    "boardId": "happy",
+    "rulesVersion": "happy-test2",
+    "runId": "$happy",
+    "completedAt": 30000,
+    "playCount": 1,
+    "lastPlay": {
+      "runId": "$happy",
+      "completedAt": 30000,
+      "score": 10,
+      "rulesVersion": "happy-test2"
+    }
   },
   "skip": {
     "runId": "$classic"

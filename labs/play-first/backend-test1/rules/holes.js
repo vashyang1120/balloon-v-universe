@@ -16,9 +16,9 @@
 
   function HoleGrid() { this.setMode(false); }
 
-  HoleGrid.prototype.setMode = function (compact) {
+  HoleGrid.prototype.setMode = function (compact, wide) {
     this.compact = !!compact;
-    var gw = compact ? 1010 : 900;
+    var gw = wide ? 1080 : compact ? 1010 : 900;
     var gh = compact ? 872 : 834;
     var gx = (VIEW_W - gw) / 2;
     var gy = VIEW_H - gh - (compact ? 10 : 18);
