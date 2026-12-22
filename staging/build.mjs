@@ -51,7 +51,7 @@ export async function buildStaging({ universe, adventure, output, web, api }) {
       let body = await readFile(path, "utf8");
       body = body.replaceAll(productionApi, worker).replaceAll(productionHub, site + "/").replaceAll(productionAdventure, site + "/");
       if (item.name.endsWith(".html")) {
-        body = body.replace(/<head[^>]*>/i, (head) => head +
+        body = body.replace(/<head\b[^>]*>/i, (head) => head +
           '\n<meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="' + csp + '">');
       }
       await writeFile(path, body);
