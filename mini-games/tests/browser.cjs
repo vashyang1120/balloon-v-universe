@@ -5,7 +5,7 @@ const server=require('http').createServer((req,res)=>{
  if(f===root+path.sep)f+='index.html'
  if(!f.startsWith(root+path.sep)||!fs.existsSync(f)){res.writeHead(404);return res.end()}
  const data=fs.readFileSync(f)
- res.writeHead(200,{'Content-Length':data.length,'Content-Type':{'.html':'text/html;charset=utf-8','.js':'application/javascript;charset=utf-8','.mp3':'audio/mpeg','.png':'image/png'}[path.extname(f)]})
+ res.writeHead(200,{'Content-Length':data.length,'Content-Type':{'.html':'text/html;charset=utf-8','.js':'application/javascript;charset=utf-8','.mp3':'audio/mpeg','.png':'image/png','.webp':'image/webp'}[path.extname(f)]})
  res.end(data)
 })
 server.listen(0,'127.0.0.1',async()=>{
@@ -26,7 +26,7 @@ try{
  const ready=await p.evaluate(()=>performance.now())
  await click()
  console.log('ready/start',ready,await p.evaluate(()=>performance.now()),reqs.length)
- await p.waitForTimeout(580)
+ await p.waitForTimeout(360)
  console.log(await read(),await p.evaluate(()=>WAM.Audio.report()))
  async function hit(index,touch){
  const [x,y]=await p.evaluate(i=>{const r=document.querySelector('canvas').getBoundingClientRect(),c=g.grid.slotCenter(i);return [r.x+c.x*r.width/1600,r.y+c.y*r.height/900]},index)
@@ -45,7 +45,7 @@ try{
  for(const [width,height] of [[1920,1080],[1366,768],[1280,800],[1180,820],[1024,768],[844,390],[667,375]]){
  await p.setViewportSize({width,height})
  await p.waitForTimeout(250)
- assert(await p.evaluate(()=>document.documentElement.scrollHeight===innerHeight&&document.documentElement.scrollWidth===innerWidth&&document.querySelector('#back').getBoundingClientRect().left>=document.querySelector('canvas').getBoundingClientRect().x+document.querySelector('canvas').clientWidth*.816))
+ assert(await p.evaluate(()=>document.documentElement.scrollHeight===innerHeight&&document.documentElement.scrollWidth===innerWidth&&document.querySelector('#back').getBoundingClientRect().left>=document.querySelector('canvas').getBoundingClientRect().x+document.querySelector('canvas').clientWidth*.838))
  await p.screenshot({path:width+'.png'})
  }
  const tab=await browser.newPage()

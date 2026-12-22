@@ -3,6 +3,7 @@ const C=WAM.CONFIG, AU=WAM.Audio, assets=WAM.Assets
 C.ASSET_BASES=['media/']
 const canvas=document.querySelector('canvas'), back=document.querySelector('#back'), overlay=document.querySelector('section'), card=document.querySelector('article')
 const query=new URLSearchParams(location.search), site=query.get('mode')==='B'
+const hosted=query.get('host')==='B'&&window.parent!==window
 const grid=new WAM.HoleGrid()
 grid.setMode(true)
 const game=new WAM.Game(grid,{onSpirit:key=>session.pause(key),onEnd:finish})
@@ -18,7 +19,7 @@ function happySchedule(){
     let hole=4
     if(i)do{hole=Math.floor(rand()*9)}while(hole===prev||game.rings.rings.some(r=>r.hole===hole&&s+d+.15>r.from&&s<r.to+.15))
     prev=hole
-    return {id:i+1,hole,s,d,e:Math.min(s+d,27),type:[7,14].includes(i)?'orange':i===8?'spike':'scorpion',period:game.periodAt(s).id,hitAt:null}
+    return {id:i+1,hole,s,d,e:Math.min(s+d,27),type:[4,7,8,11,14].includes(i)?'orange':'scorpion',period:game.periodAt(s).id,hitAt:null}
   })
 }
 grid.hitTest=(x,y,b)=>{
@@ -49,9 +50,13 @@ function panel(title,body,buttons,delay=0){
   })
   if(delay)timer=setTimeout(()=>card.querySelectorAll('button').forEach(b=>b.disabled=false),delay)
 }
-function pic(id){return '<img alt="" src="'+assets.get(id).src+'">'}
+function pic(id){if(!assets.get(id))return '';return '<img alt="" src="'+assets.get(id).src+'">'}
 function home(){
   C.TITLE='氣球打地鼠'
+  happy=game.happy=false
+  grid.setMode(true)
+  view._fit=null
+  view.mouse.inside=false
   AU.bgmStop()
   AU.clearVoices()
   stats=null
@@ -61,14 +66,18 @@ function home(){
   const mode=query.get('level')||(site?'happy':'compare')
   const options=[['▶ 歡樂模式',()=>session.start('happy')],['原版挑戰',()=>session.start('classic')]]
   if(mode==='classic')options.reverse()
-  panel('氣球打地鼠',pic('hammer')+pic('scorpion')+'<p>敲蠍子，搶金環！</p>',mode==='compare'?options:options.slice(0,1))
+  panel('氣球打地鼠',pic('hammer')+pic('scorpion')+(mode==='happy'?'<p>看到就敲！</p>':'<p>敲蠍子，搶金環！</p>'),mode==='compare'?options:options.slice(0,1))
+  if(hosted)card.replaceChildren()
   ready=true
 }
 function showBoard(){overlay.hidden=true;back.hidden=false}
 function start(mode){
   happy=mode==='happy'
-  C.BREAK_DURATION=happy?.35:1.5
-  C.SPIRIT_MAX_REMINDERS=happy?0:1
+  game.happy=happy
+  grid.setMode(true,happy)
+  view._fit=null
+  view.mouse.inside=false
+  assets.loadAll(true)
   C.TITLE=happy?'歡樂模式':'原版挑戰'
   game.reset(WAM.newSeed())
   if(happy)happySchedule()
@@ -81,9 +90,26 @@ function start(mode){
   showBoard()
   game.start(performance.now())
 }
+function track(e){
+  if(session.state!=='playing')return
+  const mouse=e.pointerType==='mouse'
+  if(mouse!==view.mouse.inside){
+    game.fx=game.fx.filter(f=>f.type!=='swing')
+    view.mouse.inside=mouse
+  }
+  if(mouse){
+    const rect=canvas.getBoundingClientRect()
+    view.mouse.x=(e.clientX-rect.left)*1600/rect.width
+    view.mouse.y=(e.clientY-rect.top)*900/rect.height
+  }
+}
+function hideMouse(){view.mouse.inside=false}
 function tap(e){
   if(session.state!=='playing'||e.button!==0)return
   e.preventDefault()
+  track(e)
+  AU.unlock()
+  AU.bgmSetPaused(false)
   const rect=canvas.getBoundingClientRect()
   const x=(e.clientX-rect.left)*1600/rect.width,y=(e.clientY-rect.top)*900/rect.height
   catchUp(performance.now())
@@ -153,10 +179,12 @@ function frame(now){
   view.draw(now)
 }
 function pause(key){
+  hideMouse()
   game.setPause('menu',true,performance.now())
   AU.bgmSetPaused(true)
   AU.setSuspended(true)
-  panel('還要繼續玩嗎？',game.spiritOpen?pic('spiritAngry')+'<p>先拿金環，再敲'+C.TARGET_NAMES[key]+'！</p>':'',[['繼續玩',()=>session.resume()],['回遊戲首頁',()=>session.home()]],300)
+  if(hosted&&!game.spiritOpen){if(key!=='host')session.send({op:'exit',runId:session.run.runId,mock:true});return}
+  panel('還要繼續玩嗎？',game.spiritOpen?pic('spiritAngry')+'<p>先拿金環，再敲'+C.TARGET_NAMES[key]+'！</p>':'',[['繼續玩',()=>session.resume()],...(hosted?[]:[['回遊戲首頁',()=>session.home()]])],300)
 }
 function resume(){
   AU.setSuspended(false)
@@ -169,6 +197,7 @@ function end(r){
   AU.bgmStop()
   AU.play('whistle')
   AU.play('result',C.AUDIO.RESULT_DELAY_AFTER_WHISTLE)
+  if(hosted){back.hidden=true;return}
   const buttons=[['再玩一次',()=>session.restart()],['其他遊戲',()=>session.home()]]
   if(site)buttons.push(['下一位玩家',()=>session.nextPlayer()])
   panel(C.TITLE+'　'+r.score+' 分',pic('spiritNormal')+'<p>命中 '+r.hitCount+' 次　最高連擊 '+r.combo+'</p>',buttons,450)
@@ -198,11 +227,15 @@ function dispose(){
   canvas.width=canvas.height=1
   delete window.miniSession
 }
-const session=window.miniSession=new MiniSession({id:'whack-a-mole',version:m=>m==='classic'?C.VERSION:'happy-test1',load,home,start,frame,pause,resume,end,dispose})
+const session=window.miniSession=new MiniSession({id:'whack-a-mole',modes:['classic','happy'],version:m=>m==='classic'?C.VERSION:'happy-test2',load,home,start,frame,pause,resume,end,dispose})
+for(const name of ['pointerenter','pointermove'])session.listen(canvas,name,track)
+for(const name of ['pointerleave','pointercancel'])session.listen(canvas,name,e=>{if(e.pointerType==='mouse')hideMouse()})
+session.listen(window,'blur',hideMouse)
 session.listen(canvas,'pointerdown',tap)
 session.listen(canvas,'contextmenu',e=>e.preventDefault())
 session.listen(back,'click',()=>session.pause())
 session.listen(window,'keydown',e=>{if(e.key==='Escape')session.pause()})
 session.listen(window,'resize',()=>{if(ready){view.resize();view.draw(performance.now())}})
-session.init().catch(err=>{console.error(err);panel('載入未完成','',[['再試一次',()=>location.reload()]])})
+if(query.get('autostart')==='1')session.start(query.get('level')||(site?'happy':''))
+session.init().catch(err=>{console.error(err);session.state='failed';session.send({op:'error',mock:true});panel('載入未完成','',[['再試一次',()=>location.reload()]])})
 })()

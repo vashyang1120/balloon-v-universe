@@ -30,6 +30,7 @@
     this.rings.reset(this.schedule.rings);
     this.boss.reset();
     this.scoring.reset();
+    if (this.happy) Object.assign(this.scoring.counts, {orange:0,goldBoss:0});
     this.pending = this.schedule.targets.map(function (t) {
       return { id: t.id, type: t.type, s: t.s, d: t.d, e: t.e, hole: t.hole, period: t.period, hitAt: null };
     });
@@ -153,10 +154,11 @@
     res.ok = true;
 
     if (slot === 'boss') {
-      if (gold) {
+      if (gold || this.happy) {
+        var points = this.happy && gold ? 40 : C.SCORE_BOSS;
         this.boss.registerHit(t);
-        this.scoring.add(C.SCORE_BOSS, 'boss');
-        this.addFx({ type: 'pop', t0: t, slot: 'boss', text: '+' + C.SCORE_BOSS, big: true });
+        this.scoring.add(points, this.happy && gold ? 'goldBoss' : 'boss');
+        this.addFx({ type: 'pop', t0: t, slot: 'boss', text: '+' + points, big: true });
         res.outcome = 'bossHit';
       } else {
         this.breakHammer('boss', t, realMs, slot);
@@ -176,6 +178,13 @@
           this.scoring.count('empty');
           this.addFx({ type: 'dust', t0: t, slot: slot });
           res.outcome = 'empty';
+        } else if (this.happy) {
+          tg.hitAt = t;
+          var amount = gold ? 20 : 10;
+          var kind = gold ? (tg.type === 'orange' ? 'goldOrange' : 'goldScorpion') : tg.type;
+          this.scoring.add(amount, kind);
+          this.addFx({type:'pop', t0:t, slot:slot, text:'+' + amount, big:true, goldText:gold});
+          res.outcome = tg.type;
         } else if (tg.type === 'scorpion') {
           tg.hitAt = t;
           this.scoring.add(gold ? C.SCORE_GOLD_TARGET : C.SCORE_SCORPION, gold ? 'goldScorpion' : 'scorpion');

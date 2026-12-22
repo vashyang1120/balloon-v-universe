@@ -123,7 +123,7 @@
     this.drawFx(ctx, t);
     ctx.restore();
 
-    this.drawHudLeft(ctx, t, vt);
+    if (g.happy) this.drawHappyHud(ctx,t); else this.drawHudLeft(ctx, t, vt);
     this.drawRightPanel(ctx, t);
     // Boss 戰（27 秒起）中上格不再出怪 → 倒數畫在最上層，不受場景變暗影響
     if (t >= C.BOSS_START) this.drawGoldCountdown(ctx, t);
@@ -999,6 +999,36 @@
   };
 
   /* =================== 左側 HUD =================== */
+  Renderer.prototype.drawHappyHud = function(ctx,t) {
+    const g=this.game, gold=g.hammer.isGold(t), left=Math.max(0,30-t);
+    ctx.save();
+    ctx.textAlign='center';
+    function box(y,h,fill){
+      ctx.fillStyle='rgba(38,17,83,.28)';
+      roundRect(ctx,16,y+8,228,h,36);ctx.fill();
+      ctx.fillStyle=fill;
+      roundRect(ctx,16,y,228,h,36);ctx.fill();
+    }
+    function label(text,y,size,color){
+      ctx.fillStyle=color;
+      ctx.font='900 '+size+'px '+FONT;
+      ctx.fillText(text,130,y,207);
+    }
+    box(62,205,'#50267bea');
+    label('★ 分數',127,38,'#ffe588');
+    label(String(g.scoring.score),231,88,'white');
+    box(302,211,'#283c74ed');
+    label('剩餘秒數',365,33,'#ccf5ff');
+    label(String(Math.ceil(left)),458,88,left<=5?'#ffb894':'white');
+    ctx.fillStyle='#72eec8';
+    if(left>0){roundRect(ctx,43,477,174*left/30,10,5);ctx.fill()}
+    box(552,245,gold?'#ffdf66':'#fff8e9ed');
+    const icon=asset(gold?'hammerGold':'hammer');
+    if(icon)ctx.drawImage(icon.draw||icon.img,54,561,152,152);
+    label(gold?'加倍 ×2':'氣球槌',759,38,'#54266e');
+    ctx.restore();
+  };
+
   Renderer.prototype.drawHudLeft = function (ctx, t, vt) {
     var g = this.game, W0 = this.grid.sideW;
     var x = 22, w = W0 - 44;

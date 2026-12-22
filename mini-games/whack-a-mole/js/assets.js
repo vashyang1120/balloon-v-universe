@@ -76,8 +76,11 @@
     } catch (e) { entry.gold = null; }
   }
 
-  function loadAll() {
-    Object.keys(C.IMAGES).forEach(function (k) { loadOne(k, C.IMAGES[k]); });
+  function loadAll(late=false) {
+    Object.keys(C.IMAGES).forEach(function (k) {
+      if (images[k] || ['boss','bossHit','spiritNormal'].includes(k)!==late) return;
+      loadOne(k, Object.assign({}, C.IMAGES[k], {path:'t2/'+k+'.webp'}));
+    });
   }
 
   function get(key) {

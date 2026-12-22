@@ -23,167 +23,394 @@
     {
       "path": "assets/enemies/scorpion/scorpion_walk_01.png",
       "sha": "9986e3ab8729cf506d54a5b492f6eff617ea7c7d",
-      "bytes": 123688
+      "bytes": 123688,
+      "use": "scorpion",
+      "phase": "preload",
+      "dest": "t2/scorpion.webp",
+      "width": 500,
+      "height": 500,
+      "original": [
+        500,
+        500
+      ],
+      "webp": 27212
     },
     {
       "path": "assets/enemies/scorpion/scorpion_hurt_01.png",
       "sha": "4e0bf1a10288bd33b39cad1fc6c9cb969384b104",
-      "bytes": 139987
+      "bytes": 139987,
+      "use": "scorpionHit",
+      "phase": "preload",
+      "dest": "t2/scorpionHit.webp",
+      "width": 500,
+      "height": 500,
+      "original": [
+        500,
+        500
+      ],
+      "webp": 30828
     },
     {
       "path": "assets/enemies/orange/orange_idle_01.png",
       "sha": "9e7671c59ef088468186e8995592052a5ca448ca",
-      "bytes": 159204
+      "bytes": 159204,
+      "use": "orange",
+      "phase": "preload",
+      "dest": "t2/orange.webp",
+      "width": 512,
+      "height": 512,
+      "original": [
+        512,
+        512
+      ],
+      "webp": 48212
     },
     {
       "path": "assets/adventure/hazards/chapter1/chapter1_spike.png",
       "sha": "88777a9e3ba66ed565e33bd6a2b8d90c9a6f2b58",
-      "bytes": 1274380
+      "bytes": 1274380,
+      "use": "spike",
+      "phase": "preload",
+      "dest": "t2/spike.webp",
+      "width": 1254,
+      "height": 1254,
+      "original": [
+        1254,
+        1254
+      ],
+      "webp": 367062
     },
     {
       "path": "assets/bosses/orange-king/orange_king_idle_01.png",
       "sha": "cda054ef32174112611b1e2b9d17f41dcd204d76",
-      "bytes": 351618
+      "bytes": 351618,
+      "use": "boss",
+      "phase": "after-start",
+      "dest": "t2/boss.webp",
+      "width": 512,
+      "height": 512,
+      "original": [
+        512,
+        512
+      ],
+      "webp": 88996
     },
     {
       "path": "assets/bosses/orange-king/orange_king_golden_oil_ring.png",
       "sha": "0cccff1be3810cf58a82a71290b4973086e3d2f9",
-      "bytes": 245103
+      "bytes": 245103,
+      "use": "ring",
+      "phase": "preload",
+      "dest": "t2/ring.webp",
+      "width": 512,
+      "height": 512,
+      "original": [
+        512,
+        512
+      ],
+      "webp": 64504
     },
     {
       "path": "assets/adventure/ui/items/item_balloon_hammer.png",
       "sha": "f6cfa9305a50ba3509e70cd843cb794a2e9eac44",
-      "bytes": 40315
+      "bytes": 40315,
+      "use": "hammer",
+      "phase": "preload",
+      "dest": "t2/hammer.webp",
+      "width": 256,
+      "height": 256,
+      "original": [
+        256,
+        256
+      ],
+      "webp": 10070
     },
     {
       "path": "assets/adventure/backgrounds/chapter1/chapter1_bg_far.png",
       "sha": "3d89b972c23306b9924597e269473720b5e9e0b8",
-      "bytes": 1995039
+      "bytes": 1995039,
+      "use": "bgFar",
+      "phase": "preload",
+      "dest": "t2/bgFar.webp",
+      "width": 1774,
+      "height": 887,
+      "original": [
+        1774,
+        887
+      ],
+      "webp": 164752
     },
     {
       "path": "assets/adventure/backgrounds/chapter1/chapter1_bg_mid.png",
       "sha": "4dd636789e032c93f5f2501bad3b7d24d4ed0087",
-      "bytes": 1825888
+      "bytes": 1825888,
+      "use": "bgMid",
+      "phase": "preload",
+      "dest": "t2/bgMid.webp",
+      "width": 1774,
+      "height": 887,
+      "original": [
+        1774,
+        887
+      ],
+      "webp": 474930
     },
     {
       "path": "assets/adventure/rpg/portraits/star-spirit/star_spirit_normal.png",
       "sha": "a5d7b875c9d8f9ccc6bfc0399c0a3907a23e8838",
-      "bytes": 1038217
+      "bytes": 1038217,
+      "use": "spiritNormal",
+      "phase": "after-start",
+      "dest": "t2/spiritNormal.webp",
+      "width": 360,
+      "height": 360,
+      "original": [
+        1254,
+        1254
+      ],
+      "webp": 35280
     },
     {
       "path": "assets/adventure/rpg/portraits/star-spirit/star_spirit_angry.png",
       "sha": "ca6a5788e46ad4e1009f5c38a611991c10d98454",
-      "bytes": 1119577
+      "bytes": 1119577,
+      "use": "spiritAngry",
+      "phase": "preload",
+      "dest": "t2/spiritAngry.webp",
+      "width": 360,
+      "height": 360,
+      "original": [
+        1254,
+        1254
+      ],
+      "webp": 36090
     },
     {
       "path": "minigames/whack-a-mole/assets/whack_orange_hurt.png",
       "sha": "892edbbd596c4690756cf226554e6eeda07aed32",
-      "bytes": 879120
+      "bytes": 879120,
+      "use": "orangeHit",
+      "phase": "preload",
+      "dest": "t2/orangeHit.webp",
+      "width": 1254,
+      "height": 1254,
+      "original": [
+        1254,
+        1254
+      ],
+      "webp": 175816
     },
     {
       "path": "assets/bosses/orange-king/orange_king_cooldown_01.png",
       "sha": "cde680fa87c093dff929e04de2626ea6a511a40f",
-      "bytes": 327109
+      "bytes": 327109,
+      "use": "bossHit",
+      "phase": "after-start",
+      "dest": "t2/bossHit.webp",
+      "width": 512,
+      "height": 512,
+      "original": [
+        512,
+        512
+      ],
+      "webp": 81112
     },
     {
       "path": "minigames/whack-a-mole/assets/whack_platform.png",
       "sha": "8dfd579bdfca0f7f788127ba32846c7c0bc3c8b8",
-      "bytes": 2246924
+      "bytes": 2246924,
+      "use": "ground",
+      "phase": "preload",
+      "dest": "t2/ground.webp",
+      "width": 1448,
+      "height": 1086,
+      "original": [
+        1448,
+        1086
+      ],
+      "webp": 248238
     },
     {
       "path": "minigames/whack-a-mole/assets/whack_hole_back.png",
       "sha": "0d9fb81f971c93ba459caf93d72871e70eed1a3d",
-      "bytes": 668279
+      "bytes": 668279,
+      "use": "holeBack",
+      "phase": "preload",
+      "dest": "t2/holeBack.webp",
+      "width": 1774,
+      "height": 887,
+      "original": [
+        1774,
+        887
+      ],
+      "webp": 102924
     },
     {
       "path": "minigames/whack-a-mole/assets/whack_hole_front.png",
       "sha": "3c63451d02a7ec03f4574ede832f8f611133dc2b",
-      "bytes": 539076
+      "bytes": 539076,
+      "use": "holeFront",
+      "phase": "preload",
+      "dest": "t2/holeFront.webp",
+      "width": 1774,
+      "height": 887,
+      "original": [
+        1774,
+        887
+      ],
+      "webp": 26682
     },
     {
       "path": "minigames/whack-a-mole/assets/whack_hammer_gold.png",
       "sha": "f42522c73355733335f431c622b0e4952689b55f",
-      "bytes": 1327912
+      "bytes": 1327912,
+      "use": "hammerGold",
+      "phase": "preload",
+      "dest": "t2/hammerGold.webp",
+      "width": 1254,
+      "height": 1254,
+      "original": [
+        1254,
+        1254
+      ],
+      "webp": 216888
     },
     {
       "path": "minigames/whack-a-mole/assets/whack_hammer_pop_01.png",
       "sha": "16ed90a494485a2c371d0b662be1404a792b75b6",
-      "bytes": 922136
+      "bytes": 922136,
+      "use": "hammerCracked",
+      "phase": "preload",
+      "dest": "t2/hammerCracked.webp",
+      "width": 1254,
+      "height": 1254,
+      "original": [
+        1254,
+        1254
+      ],
+      "webp": 175592
     },
     {
       "path": "minigames/whack-a-mole/assets/whack_hammer_pop_02.png",
       "sha": "6c24ebf550b922cddf717be052c4b611a81c385b",
-      "bytes": 934762
+      "bytes": 934762,
+      "use": "hammerBurst",
+      "phase": "preload",
+      "dest": "t2/hammerBurst.webp",
+      "width": 1254,
+      "height": 1254,
+      "original": [
+        1254,
+        1254
+      ],
+      "webp": 331306
     },
     {
       "path": "minigames/whack-a-mole/assets/whack_hammer_pop_03.png",
       "sha": "8e0273eb0e0e842f39d92df0fd0a787cc5a580f6",
-      "bytes": 317970
+      "bytes": 317970,
+      "use": "hammerShards",
+      "phase": "preload",
+      "dest": "t2/hammerShards.webp",
+      "width": 1254,
+      "height": 1254,
+      "original": [
+        1254,
+        1254
+      ],
+      "webp": 120322
     },
     {
       "path": "assets/audio/sfx/player/player_hammer_hit.mp3",
       "sha": "2d57dae31797c7f180822560fc226ee82bd88ca1",
-      "bytes": 25754
+      "bytes": 25754,
+      "use": "hammerHit",
+      "phase": "preload"
     },
     {
       "path": "assets/audio/sfx/player/player_hammer_swing.mp3",
       "sha": "05fbcc601c01bf7eae4bcafc283990f719fbeed0",
-      "bytes": 11334
+      "bytes": 11334,
+      "use": "hammerSwing",
+      "phase": "preload"
     },
     {
       "path": "assets/audio/sfx/enemy/scorpion_hurt.mp3",
       "sha": "83a69bc998cd0f7ea5c20cd5a717120f75cc73e0",
-      "bytes": 20112
+      "bytes": 20112,
+      "use": "scorpionHurt",
+      "phase": "preload"
     },
     {
       "path": "assets/audio/sfx/enemy/giant_scorpion_hurt.mp3",
       "sha": "bd76106dcb13c37b6ac48d4b2f28f2a0adcabaa2",
-      "bytes": 13842
+      "bytes": 13842,
+      "use": "bossHurt",
+      "phase": "preload"
     },
     {
       "path": "assets/audio/sfx/weapon/sfx_balloon_pop.mp3",
       "sha": "a31fcd4ee6b693774190e251f560febda8a1f124",
-      "bytes": 15096
+      "bytes": 15096,
+      "use": "balloonPop",
+      "phase": "preload"
     },
     {
       "path": "assets/audio/sfx/item/balloon_crafting.mp3",
       "sha": "d2d1012c95e662be7508700cb532e432d8641e90",
-      "bytes": 151142
+      "bytes": 151142,
+      "use": "reinflate",
+      "phase": "preload"
     },
     {
       "path": "assets/audio/sfx/item/golden_pipe_ring_get.mp3",
       "sha": "f0da78aa796f3775c3a7ac141cee4be7d1daeefe",
-      "bytes": 33904
+      "bytes": 33904,
+      "use": "ringGet",
+      "phase": "preload"
     },
     {
       "path": "assets/audio/sfx/boss/boss_taunt_crouch.mp3",
       "sha": "4bd6cc52fff36aa890cdc09f10e371ffbde5f992",
-      "bytes": 62116
+      "bytes": 62116,
+      "use": "bossIntro",
+      "phase": "preload"
     },
     {
       "path": "assets/audio/sfx/ui/ui_dialog_open.mp3",
       "sha": "c7915cd64f70853df89a030e35aa922657daaaab",
-      "bytes": 25754
+      "bytes": 25754,
+      "use": "dialogOpen",
+      "phase": "preload"
     },
     {
       "path": "assets/audio/sfx/ui/ui_button_click.mp3",
       "sha": "aacfd870def00799cfe000a74b648d3e9ff157d9",
-      "bytes": 21992
+      "bytes": 21992,
+      "use": "uiClick",
+      "phase": "preload"
     },
     {
       "path": "assets/audio/sfx/ui/ui_level_clear.mp3",
       "sha": "f6a1f5c748ea32dd5a3934c84cd797217de3d980",
-      "bytes": 385617
+      "bytes": 385617,
+      "use": "result",
+      "phase": "preload"
     },
     {
       "path": "minigames/volleyball/assets/audio/serve_whistle.mp3",
       "sha": "c36107c8c4f258a5608074b2b10cb350bb793776",
-      "bytes": 53339
+      "bytes": 53339,
+      "use": "whistle",
+      "phase": "preload"
     },
     {
       "path": "minigames/volleyball/assets/audio/bgm/volleyball_game_bgm.mp3",
       "sha": "970b8e83baae78c302f0eb1fbe21b05d55fa221f",
-      "bytes": 727266
+      "bytes": 727266,
+      "use": "bgm",
+      "phase": "preload"
     }
-  ]
+  ],
+  "version": "MG01-Test2"
 }
