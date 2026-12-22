@@ -1,43 +1,41 @@
+process.env.UX_PORT='8187';require('./local.cjs');const url='http://127.0.0.1:8187/play-first/';
 const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:assert/strict');
-(async()=>{
-const b=await chromium.launch({channel:'chrome'});try{
+(async()=>{const b=await chromium.launch({channel:'chrome'});try{
 fs.mkdirSync('shots',{recursive:true});
-const url=require('url').pathToFileURL(process.cwd()+'/index.html').href;
-let errors=[],p,click,card,go,wait,shot,hit,finish,submit,open;
-async function setup(width,height){
- if(p)await p.close();
- p=await b.newPage({viewport:{width,height},hasTouch:width<1300});p.setDefaultTimeout(5000);
- p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)});p.on('request',r=>{if(r.url().startsWith('http'))errors.push(r.url())});
- click=l=>width<1300?l.tap():l.click();go=s=>click(p.getByText(s,{exact:true}));card=i=>click(p.locator('.card').nth(i));
- wait=id=>p.locator('[data-page="'+id+'"]').waitFor();
- open=async(q='')=>{await p.goto(url+q);await wait('home')};
- hit=async(wrong=false)=>{await wait('play');await click(p.locator('.board button').nth(await p.evaluate(w=>w?(target+1)%6:target,wrong)))};
- finish=async(wrong=false)=>{if(wrong)await hit(true);for(let i=0;i<5;i++)await hit()};
- submit=async(name,fresh=true)=>{await go(fresh?'第一次玩':'玩過了');await p.fill('input',name);await click(p.locator('.pick').first());await go(fresh?'保存成績':'找回玩家')};
- shot=async id=>{
- let bad=await p.evaluate(()=>[...document.querySelectorAll('button,input,.rank,.notice')].filter(e=>{let r=e.getBoundingClientRect();return r.bottom>innerHeight+1||r.right>innerWidth+1||r.top<0||r.left<0}).map(e=>e.innerText));
- if(bad.length)errors.push([width,id,bad]);
- await p.screenshot({path:'shots/'+width+'-'+id+'.png'})
- }
+let p,err=[],W;
+async function setup(w,h){
+ if(p)await p.close();W=w;
+ p=await b.newPage({hasTouch:w<=1180,viewport:{width:w,height:h}});
+ p.setDefaultTimeout(10000);
+ p.on('pageerror',e=>{console.log(e.message);err.push(e.message)});
+ p.on('request',r=>{if(!r.url().startsWith(url)&&r.url().startsWith('http'))err.push(r.url())})
 }
-for(let [w,h] of [[667,375],[844,390],[1024,768],[1180,820],[1280,800],[1366,768],[1920,1080],[390,844]]){
- await setup(w,h);await open();await shot('A');await card(0);await hit(true);await go('‹ 返回');await shot('pause');await go('繼續玩');await finish();
- await wait('result');await shot('result');await go('第一次玩');await p.fill('input','彩虹');await shot('name');
- if(w===667||w===390){
- await p.setViewportSize({width:w,height:w===667?185:430});await p.locator('input').focus();await p.waitForTimeout(120);
- assert(await p.evaluate(()=>{const r=document.querySelector('input').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}));await p.screenshot({path:'shots/'+w+'-keyboard.png'});await p.setViewportSize({width:w,height:h})}
- await click(p.locator('.pick').first());await go('保存成績');await wait('rank');await shot('saved');assert.equal(await p.locator('.notice').count(),1);
- await go('再玩一次');await finish();await wait('rank');await shot('record');assert.equal(await p.locator('.notice').count(),0);assert.match(await p.innerText('body'),/突破/);
- await go('玩其他遊戲');await card(2);await finish();await wait('rank');await go('玩其他遊戲');await go('現場');await shot('B');await card(1);await wait('play');await shot('game');await p.goBack();await wait('paused');await go('繼續玩');await finish();await submit('彩虹',false);await wait('rank');await shot('B-rank');await go('下一位玩家');await p.goBack();await wait('home');assert(!/彩虹/.test(await p.innerText('body')));
- if(w===1366){await go('⛶ 全螢幕');await p.waitForFunction(()=>document.fullscreenElement&&!document.body.innerText.includes('全螢幕'));await go('下一位玩家');assert(await p.evaluate(()=>!!document.fullscreenElement));await p.evaluate(()=>document.exitFullscreen());await p.getByText('⛶ 全螢幕').waitFor()}
- console.log(w,h,'flow',JSON.stringify(errors))
+const open=async(q='')=>{await p.goto(url+q);await wait('home')};
+const wait=id=>p.locator('[data-page="'+id+'"]').waitFor();
+const touch=l=>W<=1180?l.tap():l.click();
+const go=s=>touch(p.getByText(s,{exact:true}));
+const css=s=>touch(p.locator(s));
+const ready=async m=>{await p.waitForFunction(m=>document.querySelector('iframe')?.contentWindow.miniSession?.state==='playing'&&run.external&&run.level===m,m)};
+const complete=async(score,m='happy')=>{await ready(m);await p.evaluate(score=>document.querySelector('iframe').contentWindow.miniSession.finish({score,duration:30,hitCount:score/10,missCount:0,combo:2}),score)};
+const submit=async(name='彩虹',fresh=true)=>{await go(fresh?'第一次玩':'玩過了');await p.fill('input',name);await css('.pick:first-child');await go(fresh?'保存成績':'找回玩家')};
+const shot=async id=>{
+ const bad=await p.evaluate(()=>[...document.querySelectorAll('button,input,.rank,.notice,.dual,.choices')].filter(e=>{let r=e.getBoundingClientRect();return r.bottom>innerHeight+1||r.right>innerWidth+1||r.top<0||r.left<0}).map(e=>e.innerText.slice(0,35)));
+ if(bad.length){err.push([W,id,bad]);console.log('overflow',W,id,bad)}
+ await p.screenshot({path:'shots/'+W+'-'+id+'.png'})
+};
+const text=()=>p.innerText('body');
+const launch=async(m='happy')=>{await css('.duo .'+m);await ready(m)};
+const rank=async m=>{await p.locator('.dual[data-mode="'+m+'"] .me').waitFor();assert.equal(await p.evaluate(()=>viewMode),m)};
+
+for(const [w,h] of [[667,375],[844,390],[932,430],[1024,768],[1180,820],[1366,768],[1440,900],[1280,800],[1920,1080],[390,844]]){
+ await setup(w,h);await open('?mode=B&entry=B');await shot('B');await go('氣球打地鼠');await shot('choices');await css('.choices .classic');await ready('classic');await shot('playing');
+ await p.goBack();const f=p.frameLocator('iframe');await f.getByText('繼續玩',{exact:true}).waitFor();await shot('pause');await touch(f.getByText('繼續玩',{exact:true}));await complete(180,'classic');await wait('result');await shot('result');await submit();await rank('classic');await shot('classic');
+ await css('.tabs .happy');await p.locator('.empty button').waitFor();await shot('empty');assert(!/最高/.test(await text()));
+ await css('.empty button');await complete(320);await rank('happy');await shot('happy');
+ const before=await p.evaluate(()=>JSON.stringify(score));await p.evaluate(()=>{for(let i=0;i<20;i++)switchBoard(i%2?'happy':'classic')});await p.waitForTimeout(400);await rank('happy');await css('.tabs .classic');await rank('classic');assert.match(await p.innerText('.me'),/180 分/);assert.equal(before,await p.evaluate(()=>JSON.stringify(score)));await shot('other');
+ await go('再玩一次');await complete(350);await rank('happy');assert.match(await text(),/新紀錄/);await go('再玩一次');await complete(100);await rank('happy');assert.match(await p.innerText('.me'),/350 分/);
+ await go('換人玩');await wait('home');await go('⚙ 工作人員');await p.selectOption('#layout','A');await go('套用');await shot('A');await launch();await complete(410);await submit('彩虹',false);await rank('happy');await go('選其他遊戲');await launch('classic');await complete(200,'classic');await rank('classic');assert.match(await p.innerText('.me'),/200 分/);await go('換人玩');await p.goBack();await wait('home');assert(!/彩虹/.test(await text()));
+ console.log(w,h,'A1 B2 classic180 happy320 race20 replay350/100 recover410 classic200 PASS')
 }
-await setup(1024,768);await open('?mode=B');
-for(let n=1;n<=10;n++){
- await card(1);await finish();await submit('夥伴'+n);await wait('rank');
- for(let k=0;k<3;k++){await go('再玩一次');await finish(k===1);await wait('rank');assert((await p.innerText('.me')).includes('夥伴'+n))}
- await go('下一位玩家');await p.goBack();await wait('home');assert(await p.evaluate(()=>!player&&!grant&&!score&&!run&&!session&&!document.body.innerText.includes('夥伴')));
- console.log(n,'player 4 rounds OK')
-}
-assert.deepEqual(errors,[])
+assert.deepEqual(err,[])
 }finally{await b.close()}})()

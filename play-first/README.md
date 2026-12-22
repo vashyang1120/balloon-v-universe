@@ -1,13 +1,18 @@
-# 氣球小V遊戲宇宙 2.0 · Play First UX Test 2
-工程 B，Draft PR #53。只供試玩。Test 1 可回溯至 59fa893287511766d8edfff37c0e85c5a4f106eb。Test 2 頁面提交 6857632ef47cbae052eaea4253a915291e8bd8d7。
+# 氣球小V遊戲宇宙 2.0 · Play First UX Test 3
+測試分支 dev/universe-v2-play-first-ux-test1，Draft PR #53。不得合併或發布。Test 2 基準 86b326030f09235947e1a5428c87b15c2b7edf2b。本版試玩頁 9f388dba6f388518bc1284fb67a353e63815b3a4。
 
-## 試玩
-- 開啟 /play-first/ 或離線開啟 index.html。現場入口 /play-first/?mode=B。右上快速切換供測試，跨模式先重置。正式版預計由工作人員控制。迷你遊樂園和更多遊戲只切換卡片，不改變現場換人時的預設首頁。
-- 點主遊戲一次，依提示答對五次。每次錯誤扣 40，最低 100。四大遊戲、五個迷你遊戲全為短版點選原型。打地鼠敲蠍子。原版和歡樂版只示範分榜與介面，沒有導入工程 D 的正式 30 秒玩法。
-- 第一次填化名及頭像後自動保存並顯示榜單。再玩或換遊戲沿用身分。下一位後可用「星星」＋第一格貓咪，或本頁之前保存過的組合測試找回。僅供模擬，請勿填真實資料。關閉或重整清空。
-- 破紀錄測法為第一局先點錯一次再答對五次，第二局全對，第三局再點錯一次。可看到 460 → 500 → 460，以及 500 的個人最佳。
-- 工作人員選單切換結算情境及打地鼠版本。參數 level=classic 或 happy。case 可用 first、158、tie、slow、retry、rank、review、late、taken、recover、claimed、expired、checkpoint。例 /play-first/?mode=B&case=158 。checkpoint 僅派對島生效。late 在顯示保存中時點下一位。
-- 本機檔案自含所有素材。CSP connect-src 'none'。沒有正式登入、獎勵或資料庫操作。staging 僅複製 index.html。
-## 自驗
-Node 24、Playwright 套件、Chrome 159。於本目錄執行 node qa.cjs 和 node records.cjs。session.js 為工程 D 的原始測試依賴，僅 records.cjs 動態注入。截圖存入 shots。驗收說明見 HANDOFF.md、INTEGRATION.md。
+## 開啟
+從驗收 ZIP 解壓後，進入 play-first 目錄，使用 Node.js 24 執行 node serve.cjs，再開啟 http://127.0.0.1:8186/ 。原始碼及截圖皆可離線取得。遊戲使用同源 iframe，需要 HTTP，直接雙擊 HTML 無法載入 MG-01。雲端使用 /play-first/ 路徑。
+- ?mode=B&entry=A 為現場首頁直接點 🌈 歡樂版 或 ⭐ 經典版。
+- ?mode=B&entry=B 先點氣球打地鼠，再點一張玩法卡。entry 與首頁的 mode 是不同設定。工作人員可切換入口。
+- 一般首頁點「迷你遊樂園」可看六張活動卡。MG-01 是實際 30 秒遊戲，其他遊戲仍為短互動示範。
+- 第一次玩完以測試化名及六張圖之一保存。原分頁可用相同組合找回，也可用「星星」＋第一格貓咪。沒有真實驗證，不輸入私人資料。重整清除。
+- 排名上方可切榜。未玩模式按「挑戰」直接進入該玩法。「再玩一次」只重玩剛結束的局別。選其他遊戲返回剛才的卡片頁，換人玩返回指定模式首頁。
+- case=158、first、tie、empty、slow、retry、rank、review、late、taken、recover、claimed、expired、checkpoint。例 ?mode=B&entry=A&case=158 。測試均以本機模擬。empty 測試首筆上榜，切另一模式看空榜。late 在保存中換人。checkpoint 僅用於派對島示範。
+## 測試
+在 play-first 目錄安裝環境依賴 Node 24、Playwright 與 Chrome。分別執行 node qa.cjs、node records.cjs、node regression.cjs。node video.cjs 另需 Playwright 對應錄影執行檔。各腳本自行啟動本機伺服器，使用 8187 至 8190 連接埠。詳見 QA.md。
+
+## 固定試玩網址
+- https://4063b143.balloon-v-universe-staging.pages.dev/play-first/?mode=B&entry=A
+- https://4063b143.balloon-v-universe-staging.pages.dev/play-first/?mode=B&entry=B
 
