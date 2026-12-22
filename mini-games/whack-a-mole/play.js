@@ -7,6 +7,7 @@ const grid=new WAM.HoleGrid()
 grid.setMode(true)
 const game=new WAM.Game(grid,{onSpirit:key=>session.pause(key),onEnd:finish})
 const view=new WAM.Renderer(canvas,grid,game)
+view.debug=false
 const originalHit=grid.hitTest.bind(grid)
 let happy, stats, streak, broken, boss, cueT, timer, ready=false
 function happySchedule(){
@@ -50,6 +51,7 @@ function panel(title,body,buttons,delay=0){
 }
 function pic(id){return '<img alt="" src="'+assets.get(id).src+'">'}
 function home(){
+  C.TITLE='氣球打地鼠'
   AU.bgmStop()
   AU.clearVoices()
   stats=null
@@ -84,8 +86,10 @@ function tap(e){
   e.preventDefault()
   const rect=canvas.getBoundingClientRect()
   const x=(e.clientX-rect.left)*1600/rect.width,y=(e.clientY-rect.top)*900/rect.height
+  catchUp(performance.now())
+  if(game.state!=='playing')return
   const r=game.requestHit({kind:'point',x,y},e.pointerType,performance.now())
-  if(session.state==='ended')return
+  if(game.state==='ended')return
   stats.inputs.push([game.clock.t,x,y,e.pointerType,r.slot,r.targetId,r.outcome||r.reason])
   if(!r.ok)return
   if(['empty','break'].includes(r.outcome)){
@@ -130,7 +134,13 @@ function goldCues() {
     }
     cueT = t;
   }
+// Advance long visible frames in bounded steps, keeping the original clock and score logic.
+function catchUp(now){
+  while(game.state==='playing'&&game.clock.isAdvancing()&&now-game.clock.lastReal>100)
+    game.update(game.clock.lastReal+90)
+}
 function frame(now){
+  catchUp(now)
   game.update(now)
   if(game.state==='playing'){
     goldCues()
