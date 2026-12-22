@@ -5,7 +5,7 @@ class MiniSession {
     this.send=host
     this.events=new AbortController()
     this.state='loading'
-    this.listen(document,'visibilitychange',()=>{if(document.hidden)this.pause();else if(this.queued&&this.state==='home')this.start(this.queued)})
+    this.listen(document,'visibilitychange',()=>{if(document.hidden)this.pause();else if(this.queued&&this.state==='home')this.start(this.queued,this.queuedTicket)})
     this.listen(window,'pagehide',e=>e.persisted?this.pause():this.dispose())
   }
   listen(el,type,fn){el.addEventListener(type,fn,{signal:this.events.signal})}
@@ -14,20 +14,22 @@ class MiniSession {
     if(this.events.signal.aborted)return
     this.home()
     this.send({op:'ready',gameId:this.a.id,mock:true})
-    if(this.queued)this.start(this.queued)
+    if(this.queued)this.start(this.queued,this.queuedTicket)
   }
-  start(modeId){
+  start(modeId,ticket){
     if(!this.a.modes.includes(modeId))return false
     if(this.state==='loading'||(this.state==='home'&&document.hidden)){
+      this.queuedTicket=ticket
       this.queued=modeId
       return true
     }
     if(!['home','ended'].includes(this.state)||document.hidden)return false
-    this.queued=null
+    if(ticket&&(ticket.gameId!==this.a.id||ticket.modeId!==modeId||ticket.rulesVersion!==this.a.version(modeId)||!ticket.runId||!Number.isInteger(ticket.seed)||ticket.seed<0||ticket.seed>4294967295))return false
+    this.queued=this.queuedTicket=null
     const op=this.state==='ended'?'replay':'start'
     this.result=null
-    this.run={gameId:this.a.id,modeId,boardId:modeId,rulesVersion:this.a.version(modeId),
-      runId:crypto.randomUUID(),requestId:crypto.randomUUID()}
+    this.run={gameId:this.a.id,mode:modeId,modeId,boardId:modeId,rulesVersion:this.a.version(modeId),
+      runId:ticket?.runId??crypto.randomUUID(),requestId:ticket?.requestId??crypto.randomUUID(),seed:ticket?.seed}
     this.state='playing'
     this.a.start(modeId)
     this.tick()
@@ -62,7 +64,13 @@ class MiniSession {
     this.send({op:'finish',mock:true,state:'pending',kind:'complete',board:this.run.boardId,...this.getScore()})
   }
   getScore(){return structuredClone(this.result)}
-  restart(){if(this.state==='ended')this.start(this.run.modeId)}
+  restart(){
+    if(this.state==='paused'){
+      this.send({op:'skip',runId:this.run.runId,mock:true})
+      this.state='ended'
+    }
+    if(this.state==='ended')this.start(this.run.modeId)
+  }
   home(next=false){
     if(this.state==='playing'&&!next)return this.pause()
     cancelAnimationFrame(this.raf)

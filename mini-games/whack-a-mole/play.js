@@ -1,4 +1,5 @@
 (()=>{
+if(window.loadingFailed||MiniLoading.demo)return
 const C=WAM.CONFIG, AU=WAM.Audio, assets=WAM.Assets
 C.ASSET_BASES=['media/']
 const canvas=document.querySelector('canvas'), back=document.querySelector('#back'), overlay=document.querySelector('section'), card=document.querySelector('article')
@@ -36,6 +37,7 @@ grid.hitTest=(x,y,b)=>{
 }
 function panel(title,body,buttons,delay=0){
   clearTimeout(timer)
+  menu.button.hidden=true
   back.hidden=true
   overlay.hidden=false
   card.innerHTML='<small>迷你遊樂園　★　01</small><h1>'+title+'</h1>'+body
@@ -64,13 +66,14 @@ function home(){
   view.resize()
   view.draw(performance.now())
   const mode=query.get('level')||(site?'happy':'compare')
-  const options=[['▶ 歡樂模式',()=>session.start('happy')],['原版挑戰',()=>session.start('classic')]]
+  const options=[['🌈 歡樂版',()=>session.start('happy')],['⭐ 經典版',()=>session.start('classic')]]
   if(mode==='classic')options.reverse()
   panel('氣球打地鼠',pic('hammer')+pic('scorpion')+(mode==='happy'?'<p>看到就敲！</p>':'<p>敲蠍子，搶金環！</p>'),mode==='compare'?options:options.slice(0,1))
   if(hosted)card.replaceChildren()
+  MiniLoading.finish()
   ready=true
 }
-function showBoard(){overlay.hidden=true;back.hidden=false}
+function showBoard(){menu.button.hidden=false;overlay.hidden=true;back.hidden=false}
 function start(mode){
   happy=mode==='happy'
   game.happy=happy
@@ -78,8 +81,8 @@ function start(mode){
   view._fit=null
   view.mouse.inside=false
   assets.loadAll(true)
-  C.TITLE=happy?'歡樂模式':'原版挑戰'
-  game.reset(WAM.newSeed())
+  C.TITLE=happy?'🌈 歡樂版':'⭐ 經典版'
+  game.reset(session.run.seed??WAM.newSeed())
   if(happy)happySchedule()
   stats={hitCount:0,missCount:0,combo:0,inputs:[]}
   streak=cueT=0
@@ -183,8 +186,12 @@ function pause(key){
   game.setPause('menu',true,performance.now())
   AU.bgmSetPaused(true)
   AU.setSuspended(true)
-  if(hosted&&!game.spiritOpen){if(key!=='host')session.send({op:'exit',runId:session.run.runId,mock:true});return}
-  panel('還要繼續玩嗎？',game.spiritOpen?pic('spiritAngry')+'<p>先拿金環，再敲'+C.TARGET_NAMES[key]+'！</p>':'',[['繼續玩',()=>session.resume()],...(hosted?[]:[['回遊戲首頁',()=>session.home()]])],300)
+  menu.button.hidden=true
+  if(hosted&&!game.spiritOpen&&key!=='menu'){
+    if(key!=='host')session.send({op:'exit',runId:session.run.runId,mock:true})
+    return
+  }
+  menu.show(key,game.spiritOpen?pic('spiritAngry')+'<p>先拿金環，再敲'+C.TARGET_NAMES[key]+'！</p>':'')
 }
 function resume(){
   AU.setSuspended(false)
@@ -197,7 +204,7 @@ function end(r){
   AU.bgmStop()
   AU.play('whistle')
   AU.play('result',C.AUDIO.RESULT_DELAY_AFTER_WHISTLE)
-  if(hosted){back.hidden=true;return}
+  if(hosted){back.hidden=menu.button.hidden=true;return}
   const buttons=[['再玩一次',()=>session.restart()],['其他遊戲',()=>session.home()]]
   if(site)buttons.push(['下一位玩家',()=>session.nextPlayer()])
   panel(C.TITLE+'　'+r.score+' 分',pic('spiritNormal')+'<p>命中 '+r.hitCount+' 次　最高連擊 '+r.combo+'</p>',buttons,450)
@@ -205,20 +212,19 @@ function end(r){
 async function load(){
   assets.loadAll()
   AU.preload()
-  const since=performance.now()
-  let last=0,progress=since
+  let last=0,progress=performance.now()
   while(!session.events.signal.aborted){
-    const statuses=Object.values(assets.report()),audio=AU.report()
-    const ms=performance.now()-since
+    const statuses=Object.values(assets.report())
     const count=statuses.filter(s=>s==='ok').length
     if(count!==last){last=count;progress=performance.now()}
-    card.querySelector('p').textContent='準備中　'+count+' / '+statuses.length
-    if(statuses.every(s=>s==='ok')&&(ms>5000||(!Object.values(audio.sfx).includes('loading')&&audio.bgm==='ok')))return
+    MiniLoading.progress(count,statuses.length)
+    if(statuses.every(s=>s==='ok'))return
     if(statuses.includes('failed')||performance.now()-progress>120000)throw Error('load')
     await new Promise(resolve=>setTimeout(resolve,40))
   }
 }
 function dispose(){
+  MiniLoading.stop()
   clearTimeout(timer)
   card.replaceChildren()
   AU.dispose()
@@ -228,6 +234,7 @@ function dispose(){
   delete window.miniSession
 }
 const session=window.miniSession=new MiniSession({id:'whack-a-mole',modes:['classic','happy'],version:m=>m==='classic'?C.VERSION:'happy-test2',load,home,start,frame,pause,resume,end,dispose})
+const menu=new MiniMenu(session,AU,panel,hosted)
 for(const name of ['pointerenter','pointermove'])session.listen(canvas,name,track)
 for(const name of ['pointerleave','pointercancel'])session.listen(canvas,name,e=>{if(e.pointerType==='mouse')hideMouse()})
 session.listen(window,'blur',hideMouse)
@@ -236,6 +243,6 @@ session.listen(canvas,'contextmenu',e=>e.preventDefault())
 session.listen(back,'click',()=>session.pause())
 session.listen(window,'keydown',e=>{if(e.key==='Escape')session.pause()})
 session.listen(window,'resize',()=>{if(ready){view.resize();view.draw(performance.now())}})
-if(query.get('autostart')==='1')session.start(query.get('level')||(site?'happy':''))
-session.init().catch(err=>{console.error(err);session.state='failed';session.send({op:'error',mock:true});panel('載入未完成','',[['再試一次',()=>location.reload()]])})
+if(!hosted)session.start(query.get('level')||(site?'happy':''))
+session.init().catch(err=>{console.error(err);session.state='failed';MiniLoading.fail()})
 })()

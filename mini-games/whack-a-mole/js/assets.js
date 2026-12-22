@@ -19,7 +19,8 @@
     function tryNext() {
       if (i >= bases.length) { entry.status = 'failed'; return; }
       var src = bases[i++] + def.path;
-      var img = new Image();
+      var early = W.MiniLoading?.images[key];
+      var img = early || new Image();
       img.decoding = 'async';
       img.onload = function () {
         if (!img.naturalWidth) { tryNext(); return; }
@@ -29,7 +30,8 @@
         if (key === 'hammer') buildGoldHammer(entry);
       };
       img.onerror = tryNext;
-      img.src = src;
+      if(!early)img.src=src;
+      else if(img.complete)queueMicrotask(()=>img.naturalWidth?img.onload():tryNext());
     }
     tryNext();
   }
