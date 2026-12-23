@@ -535,6 +535,9 @@ function assistedStep(dt){
  if(q.jump){q.trail.push([ball.x,ball.y]);if(q.trail.length>(q.meteor?14:8))q.trail.shift()}
  q.t+=dt;const f=q.t/q.duration;
  ball.x=q.x0+(q.x1-q.x0)*f;
+ const edge=CONFIG.WORLD_W-BR;
+ if(ball.x>edge)ball.x=edge-(ball.x-edge)*.16;
+ if(ball.x<BR)ball.x=BR+(BR-ball.x)*CONFIG.BALL_WALL_RESTITUTION;
  ball.y=q.y0+(q.y1-q.y0)*f-4*q.h*f*(1-f);
  ball.vy=(q.y1-q.y0+4*q.h*(2*f-1))/q.duration;
  ball.spin+=ball.vx*dt*.02;countReturn(prev);
@@ -808,7 +811,7 @@ function updateCharacter(c, dt, canMove, allowActiveHit) {
 
   // 水平：直接設定速度 → 反應快、放開立即停
   const dir = canMove ? (ctrl.right ? 1 : 0) - (ctrl.left ? 1 : 0) : 0;
-  c.vx = dir * CONFIG.CHAR_MOVE_SPEED * (little?(c===cpu?Math.max(.31,.66-.064*game.rallyReturns):1.22):1);
+  c.vx = dir * CONFIG.CHAR_MOVE_SPEED * (little?(c===cpu?Math.max(.23,.66-.081*game.rallyReturns):1.22):1);
   // 純視覺：移動時面向移動方向；停下一小段時間後轉回面向球網（看著對手）
   if (dir !== 0) { c.lookDir = dir; c.lookHold = CHARACTER_VISUAL_CONFIG.TURN_BACK_DELAY; }
   else if ((c.lookHold -= dt) <= 0) c.lookDir = c.facing;
@@ -1235,7 +1238,7 @@ function updateAI(dt) {
   if(little&&game.state===STATE.RALLY){
     cpuCtrl.jump=cpuCtrl.hit=false;
     const forward=ball.vx>0;
-    const dest=forward?shot.x1:970;
+    const dest=forward?shot.x1:934+(shot.x1-240)*.55;
     const moving=!forward||shot.t>=shot.reaction;
     cpuCtrl.left=moving&&cpu.x>dest+6;cpuCtrl.right=moving&&cpu.x<dest-6;
     if(forward){
