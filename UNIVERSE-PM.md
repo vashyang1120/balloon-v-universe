@@ -23,3 +23,7 @@
 - B 方案 B 符合現場需求方向，仍待實體平板及活動測試。
 - D 取消蠍子與槌子大圖追逐，移除載入前的 CSS 浮動圖。保留進度條上方的原有逐格像素洞口和小槌，不變更遊戲內槌子。未來各小遊戲讀取畫面統一使用符合玩法的像素演出。舊 ZIP 與 GIF 僅供回溯。
 - C 電腦視覺初步認可，待平板檢視。測試分支 dev/academy-t4-tablet，路徑 /mini-games/academy/。
+
+## 2026-12-23 製作人驗收與工程 D MG-02 Test 1
+- 美術 C Academy Test 4 材質版平板實測流暢。工程 D MG-01 讀取動畫 R2（1225e909）製作人確認 OK。
+- MG-02 氣球排球獨立預覽 94ea549，https://9627551b.balloon-v-universe-staging.pages.dev/mini-games/volleyball/ 。歡樂版自動跑跳先得 3 分，經典版手動先得 5 分。本機 Chromium 兩種模式結算與重玩通過，待製作人試玩。分數暫不寫入，後續接入 B 選單與 A 雙難度分榜。未發布正式版。
