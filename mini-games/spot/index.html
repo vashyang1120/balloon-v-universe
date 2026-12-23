@@ -1,0 +1,153 @@
+<!doctype html><html lang=zh-Hant><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>小V找找島 · 哪裡不一樣？</title>
+<style>
+*{box-sizing:border-box;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body{margin:0;overflow:hidden;color:#fff9dd;font:900 clamp(14px,2.9vmin,26px)/1.2 system-ui,sans-serif;background:radial-gradient(ellipse at top,#177c89,transparent 70%),repeating-radial-gradient(ellipse at 12% 120%,#0e5065 0 15px,#125569 16px 17px,#0e5065 18px 36px);user-select:none}
+main{height:100dvh;padding:max(5px,env(safe-area-inset-top)) max(2vw,env(safe-area-inset-right),env(safe-area-inset-left)) max(5px,env(safe-area-inset-bottom));display:grid;grid-template-rows:15% 70% 15%;max-width:191vh;margin:auto}
+header,footer,nav,#pair,.row{display:flex;align-items:center;justify-content:center;gap:1.5vmin}
+header,footer{justify-content:space-between}
+.brand{display:flex;align-items:center;gap:1vmin;white-space:nowrap;color:#ffe07a;letter-spacing:.035em;font-size:1.22em;text-shadow:0 3px #083c58}
+.brand img{height:12vmin;filter:drop-shadow(0 2px white)}
+small{display:block;font-size:.54em;letter-spacing:.08em;color:white;margin-top:.25em}
+button{cursor:pointer;background:#fff6d6;color:#14465c;box-shadow:0 .65vmin #ae895d,0 1vmin 1vmin #09233e66;border:none;border-radius:2em;padding:.58em .92em;font:inherit;min-height:40px;white-space:nowrap}
+button:active{transform:translateY(2px);box-shadow:none}button:focus-visible{outline:3px solid #ffbd32}
+.gold{background:linear-gradient(#ffea88,#ffb72a);color:#613605;box-shadow:0 .65vmin #c36623,0 1vmin 1vmin #15334277}
+#pair{min-height:0;position:relative;gap:1.6vmin}
+figure{height:auto;max-height:100%;aspect-ratio:48/35;position:relative;margin:0;min-width:0;width:min(49%,91dvh);flex:none;border:.78vmin solid #fff9e8;border-radius:3vmin;overflow:hidden;background:#b5eaff;box-shadow:0 .85vmin #e1bb76,0 1.65vmin 2vmin #032a4b99}
+canvas{width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+#status{text-align:center}#dots{display:flex;justify-content:center;gap:.22em;color:#ffda60;font-size:1.1em;line-height:1.15}
+#dots span{color:#073d52;-webkit-text-stroke:1px #bde5e3}#dots b{filter:drop-shadow(0 1px #8e5227)}
+#score{color:#ffde6a;font-size:1.2em;white-space:nowrap}
+#notice{font-size:.9em;letter-spacing:.04em;text-align:center}
+#side{display:flex;align-items:center;gap:2vmin}
+#sheet{position:fixed;inset:0;background:#002e4bbd;display:grid;place-items:center;z-index:4}
+#sheet[hidden]{display:none}
+article{max-height:94dvh;max-width:94vw;width:28em;overflow:auto;text-align:center;border:5px solid #fff;background:#fff5d9;color:#18445a;box-shadow:0 1vmin #eba454;padding:1.3em;border-radius:1.5em}
+h2{margin:0 0 .55em}article p{font-size:.85em;margin:.8em 0}article .row{flex-wrap:wrap;margin:.7em 0}
+input{font:inherit;width:10em;padding:.55em;border:2px solid #74cbbf;border-radius:1em}
+article button{background:#c9f3e9;box-shadow:0 .45vmin #55aeaa}
+#menu{width:max(42px,7vmin);padding:0;aspect-ratio:1}
+.mark{pointer-events:none;position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:.83vmin solid #fff;box-shadow:0 0 0 .58vmin #009870,inset 0 0 0 .58vmin #009870;animation:found .28s ease-out}
+.mark:after{content:"✓";position:absolute;right:-.6em;bottom:-.4em;background:#008665;border:2px solid white;color:white;width:1.45em;height:1.45em;border-radius:50%;display:grid;place-items:center;font-size:.84em}
+.hint{border-color:#ffe340;box-shadow:0 0 0 3px #de841f;animation:pulse .6s alternate infinite}.hint:after{display:none}
+@keyframes found{from{transform:translate(-50%,-50%) scale(1.65)}}@keyframes pulse{to{transform:translate(-50%,-50%) scale(1.3)}}
+@media(max-height:470px){button{min-height:35px;padding:.47em .84em}#menu{width:36px}main{grid-template-rows:15% 70% 15%}article{padding:.85em}}
+@media(orientation:portrait){main{grid-template-rows:12% 76% 12%;padding:1.4vw}#pair{flex-direction:column}figure{width:min(96%,49dvh);max-height:49%;height:auto}header{gap:.3em}.brand{font-size:3.8vw}.brand img{display:none}button{padding:.5em .72em}#notice{max-width:38vw}#score{font-size:1em}nav{gap:1vw}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#two{background:#bfffe5;color:#084956;box-shadow:0 .6vmin #41ae99}
+.duo figure:first-child{border-color:#ff987a}.duo figure:last-child{border-color:#84e2ff}
+.duo #side,.duo #help{min-width:21%;text-align:center;border-radius:2em;display:block;padding:.53em;color:#142c4d;font-size:1em;background:#ffae8d;box-shadow:none}
+.duo #score{color:inherit;font-size:inherit}.duo #help{background:#8ae5ff}
+.duo .mark[data-w="0"]{box-shadow:0 0 0 3px #f0592c,inset 0 0 0 3px #f0592c}
+.duo .mark[data-w="1"]{box-shadow:0 0 0 3px #087cd0,inset 0 0 0 3px #087cd0}
+.duo figure.lock{filter:brightness(.78)}
+[hidden]{display:none!important}
+@media(orientation:portrait){#notice{max-width:24vw;font-size:.8em}#two{font-size:.85em}}
+</style>
+<main><header><div class=brand><img alt="" src="../volleyball/assets/characters/v/v_volleyball_win.webp"><div>小V找找島<small id=place>哪裡不一樣？</small></div></div><div id=status><div id=count>找出不同</div><div id=dots></div></div><nav><button id=mode>歡樂版 ▾</button><button id=menu aria-label="遊戲選單">☰</button></nav></header>
+<section id=pair><figure><canvas width=960 height=700 aria-label="第一張圖"></canvas></figure><figure><canvas width=960 height=700 aria-label="第二張圖"></canvas></figure></section>
+<footer><div id=side><div id=score>★ 0</div><span id=clock></span></div><button id=two class=gold>雙人搶答</button><div id=notice role=status>正在打開小V的地圖…</div><button id=help class=gold>💡 提示</button></footer></main>
+<div id=sheet hidden><article role=dialog aria-modal=true></article></div>
+<script>
+const $=id=>document.getElementById(id),panels=[...document.querySelectorAll('figure')],box=document.querySelector('article'),sprites={};
+let duo=new URLSearchParams(location.search).get('mode')==='duo',wins=[0,0],claim=new Map(),locked=[0,0];let classic=new URLSearchParams(location.search).get('level')==='classic',level=0,points=0,time=0,active=false,sound=true,solved=new Set(),clues=new Set(),waiting=false,ac,timer,last,ready=false
+const stages=[
+ ['派對島',1056,378,[[1422,508,33,'star'],[1220,628,39,'orange'],[1308,451,42,'leaf'],[1131,527,23,'heart'],[1467,591,28,'port']]],
+ ['音樂舞台',978,90,[[1189,207,36,'sun'],[1174,328,33,'scorpion'],[1401,138,32,'sky'],[1328,184,28,'note'],[1042,230,20,'heart']]],
+ ['方塊工坊',20,224,[[252,295,38,'blue'],[121,290,40,'sky'],[327,467,33,'orange_king'],[428,323,29,'gear'],[174,529,25,'heart']]],
+ ['知識學院',458,4,[[686,121,36,'book'],[696,304,36,'v'],[555,52,31,'extra'],[782,106,24,'heart'],[553,145,26,'roof']]]
+]
+if(duo)classic=false;function load(name,src){const img=sprites[name]=new Image();img.src=src;return img.decode()}
+function play(f){if(!sound)return;try{ac??=new AudioContext();if(ac.state==='suspended')ac.resume();let g=ac.createGain(),o=ac.createOscillator();o.frequency.value=f;g.gain.setValueAtTime(.08,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.21);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.22)}catch{}}
+const img=()=>stages[level],targets=()=>img()[3].slice(0,classic?5:3)
+function edit(g,x,y,r,k){
+ g.save();g.translate(x,y);
+ if(sprites[k]){let s=k==='scorpion'?112:73;g.shadowColor='#60315dbb';g.shadowBlur=5;g.shadowOffsetY=4;g.drawImage(sprites[k],-s/2,-s/2,s,s)}
+ else if(k==='sky'||k==='extra'){let w=k==='sky'?54:36;g.translate(-w/2,-35);g.scale(w/64,w/64);g.beginPath();g.moveTo(31,2);g.bezierCurveTo(-12,3,-4,47,22,62);g.lineTo(26,76);g.lineTo(26,87);g.lineTo(39,87);g.lineTo(39,76);g.lineTo(43,62);g.bezierCurveTo(74,32,65,3,31,2);g.clip();g.drawImage(sprites.map,174,49,64,90,0,0,64,90)}
+ else if(['leaf','blue','gear','note','roof','sun'].includes(k)){
+ let a=r*2,c=document.createElement('canvas');c.width=c.height=a;let t=c.getContext('2d');t.drawImage(sprites.map,x-r,y-r,a,a,0,0,a,a);let d=t.getImageData(0,0,a,a),p=d.data
+ for(let i=0;i<p.length;i+=4){let [R,G,B]=[p[i],p[i+1],p[i+2]],ok=k==='leaf'?G>R*1.06&&G>B*1.25:k==='blue'?B>R*1.3&&B>G*1.08:k==='note'||k==='roof'?B>G*1.15&&R>G*1.1:R>B*1.15&&G>B*1.12
+ if(ok){p[i]=k==='leaf'?G:k==='blue'?B:B;p[i+1]=k==='leaf'?B:k==='blue'?R:G;p[i+2]=k==='leaf'?G:k==='blue'?G:R}}
+ t.putImageData(d,0,0);g.beginPath();g.arc(0,0,r,0,7);g.clip();g.drawImage(c,-r,-r)
+ }else if(k==='port'){g.beginPath();g.arc(0,0,11,0,7);g.fillStyle='#ffda70';g.fill();g.beginPath();g.arc(0,0,7,0,7);g.fillStyle='#243868';g.fill()}
+ else{
+ if(k==='star'){g.rotate(.17);g.fillStyle='#7d37ac';g.beginPath();g.arc(0,0,23,0,7);g.fill()}
+ if(k==='book'){g.rotate(-.09);g.fillStyle='#7644b9';g.fillRect(-23,-14,46,30)}
+ g.beginPath();if(k==='heart'){g.moveTo(0,14);g.bezierCurveTo(-37,-8,-7,-24,0,-11);g.bezierCurveTo(7,-24,37,-8,0,14)}else for(let i=0;i<10;i++){let a=i*Math.PI/5,r=i%2?8:17;g.lineTo(Math.sin(a)*r,-Math.cos(a)*r)}
+ g.closePath();g.lineWidth=2.5;g.strokeStyle='white';g.stroke();g.fillStyle=k==='heart'?'#ff2861':'#ffdb38';g.fill()
+ }
+ g.restore()
+}
+function hud(){document.body.classList.toggle('duo',duo);$('two').hidden=duo;
+ $('place').textContent=(level+1)+' / 4　'+img()[0];$('score').textContent='★ '+points;$('count').textContent='找出 '+targets().length+' 處不同'
+ $('dots').innerHTML=targets().map((_,i)=>solved.has(i)?'<b>★</b>':'<span>★</span>').join('')
+ $('mode').textContent=(classic?'經典':'歡樂')+'版 ▾';$('clock').textContent=classic?Math.ceil(time)+' 秒':''
+ if(duo){let vertical=innerHeight>innerWidth;$('score').textContent=(vertical?'上':'左')+'隊 '+wins[0];$('help').textContent=(vertical?'下':'右')+'隊 '+wins[1];$('mode').textContent='雙人版 ▾'}else $('help').textContent='💡 提示'
+}
+function marks(){
+ panels.forEach(p=>{p.querySelectorAll('.mark').forEach(e=>e.remove());targets().forEach(([x,y,r],i)=>{
+ if(!solved.has(i)&&!clues.has(i))return;let e=document.createElement('div');e.className='mark'+(solved.has(i)?'':' hint');e.style.cssText='left:'+(x-img()[1])/4.8+'%;top:'+(y-img()[2])/3.5+'%;width:'+r/2.4+'%;aspect-ratio:1';if(duo)e.dataset.w=claim.get(i)?.side;p.append(e)})})
+}
+function begin(){
+ clearTimeout(timer);waiting=false;claim.clear();locked=[0,0];solved.clear();clues.clear();marks();time=60;hud();$('sheet').hidden=true
+ $('notice').textContent=duo?'只點自己這一邊！':'兩張圖都可以點！';$('help').disabled=duo
+ panels.forEach((p,n)=>{let g=p.firstChild.getContext('2d');g.setTransform(2,0,0,2,0,0);g.drawImage(sprites.map,img()[1],img()[2],480,350,0,0,480,350);g.translate(-img()[1],-img()[2])
+ targets().forEach(([x,y,r,k],i)=>{if((i+level)%2===n)edit(g,x,y,r,k)})})
+ last=performance.now();active=true
+}
+$('two').onclick=()=>{if(active)start(false,true)}
+addEventListener('resize',()=>{if(ready)hud()})
+function start(c,pair=false){duo=pair;wins=[0,0];classic=c;level=points=0;begin()}
+function mark(i,side,stamp){
+ if(solved.has(i)){
+   const prev=claim.get(i)
+   if(duo&&prev&&prev.side===1-side&&Math.abs(stamp-prev.stamp)<=90){wins[side]++;prev.side=2;hud();marks();$('notice').textContent='同時找到！各得一星'}
+   return
+ }
+ if(!active)return
+ if(duo){wins[side]++;claim.set(i,{side,stamp})}
+ solved.add(i);points+=clues.has(i)?5:10;play(650+solved.size*100);marks();hud()
+ $('notice').textContent=solved.size===targets().length?'全部找到了！':'好眼力！再找 '+(targets().length-solved.size)+' 處'
+ if(duo&&solved.size!==targets().length)$('notice').textContent=(side?'藍隊':'橘隊')+'找到！';if(solved.size===targets().length){active=false;waiting=true;$('help').disabled=true;timer=setTimeout(()=>{waiting=false;if(++level<4)begin();else{level=3;finish(true)}},1300)}
+}
+panels.forEach((p,side)=>p.firstChild.onpointerdown=e=>{
+ if((!active&&!(duo&&waiting))||e.button!==0||e.timeStamp<locked[side])return
+ e.preventDefault()
+ let t=p.firstChild.getBoundingClientRect(),x=(e.clientX-t.left)*480/t.width+img()[1],y=(e.clientY-t.top)*350/t.height+img()[2]
+ let a=targets().map(([u,v,r],i)=>({i,d:Math.hypot(x-u,y-v),limit:Math.max(r+5,20*480/t.width)})).filter(m=>m.d<m.limit).sort((a,b)=>a.d-b.d)[0]
+ if(a)mark(a.i,side,e.timeStamp);else if(duo){
+ locked[side]=e.timeStamp+400;p.classList.add('lock');setTimeout(()=>p.classList.remove('lock'),400)
+ }else{$('notice').textContent='再看看，還有哪裡不一樣？';play(230)}
+})
+$('help').onclick=()=>{if(!active)return;let i=targets().findIndex((_,i)=>!solved.has(i)&&!clues.has(i));if(i<0)return;clues.add(i);marks();play(530);$('notice').textContent='看看黃圈裡面！'}
+function modal(title,html){active=false;box.innerHTML='<h2>'+title+'</h2>'+html;$('sheet').hidden=false}
+function btn(id,txt,c=''){return '<button class="'+c+'" id="'+id+'">'+txt+'</button>'}
+function resume(){last=performance.now();$('sheet').hidden=true;active=true}
+function menu(){
+ if(!ready||waiting||!active)return
+ modal('小V找找島','<p>歡樂版每關 3 處，不限時<br>經典版每關 5 處，每關 60 秒</p><p>自己找到 +10 分，使用提示 +5 分</p><div class=row>'+btn('easy','重開歡樂版')+btn('hard','重開經典版')+btn('battle','雙人搶答')+'</div><div class=row>'+btn('audio',sound?'靜音':'開啟音效')+btn('rank','排行榜')+btn('go','繼續玩','gold')+'</div>')
+ $('battle').onclick=()=>start(false,true);$('rank').hidden=duo;$('easy').onclick=()=>start(false);$('hard').onclick=()=>start(true);$('go').onclick=resume;$('rank').onclick=()=>board(false);$('audio').onclick=()=>{sound=!sound;$('audio').textContent=sound?'靜音':'開啟音效';play(680)}
+}
+$('menu').onclick=$('mode').onclick=menu
+const key=()=>classic?'spot-classic-1':'spot-happy-1'
+function scores(){try{return JSON.parse(localStorage.getItem(key())||'[]')}catch{return []}}
+function board(end){
+ modal((classic?'經典':'歡樂')+'版本機排行榜','<section id=rows></section><div class=row>'+btn('go',end?'再玩一次':'繼續玩','gold')+'</div>')
+ $('rows').style.whiteSpace='pre-line';$('rows').textContent=scores().map(([n,s],i)=>(i+1)+'　'+n+'　'+s+' 分').join('\n')||'還沒有紀錄';$('go').onclick=end?()=>start(classic):resume
+}
+function finish(win){
+ active=false;play(win?1040:390)
+ if(duo){
+ modal(wins[0]===wins[1]?'兩隊平手！':wins[0]>wins[1]?'橘隊獲勝！':'藍隊獲勝！','<p>橘隊 '+wins[0]+' ★　　藍隊 '+wins[1]+' ★</p><div class=row>'+btn('again','再比一次','gold')+btn('solo','單人模式')+'</div>')
+ $('again').onclick=()=>start(false,true);$('solo').onclick=()=>start(false);return
+ }
+ modal(win?'四座島都找完了！':'時間到！','<p>★ '+points+' 分　·　'+(classic?'經典版':'歡樂版')+'</p><div class=row><input id=nick placeholder="綽號（可略過）" maxlength=8>'+btn('save','登上本機榜')+'</div><div class=row>'+btn('again','再玩一次','gold')+btn('swap',classic?'玩歡樂版':'玩經典版')+'</div>')
+ $('again').onclick=()=>start(classic);$('swap').onclick=()=>start(!classic);$('save').onclick=()=>{let n=$('nick').value.trim();if(!n){$('nick').focus();return}try{let list=scores();localStorage.setItem(key(),JSON.stringify([...list.filter(([a])=>a!==n),[n,Math.max(points,list.find(([a])=>a===n)?.[1]||0)]].sort((a,b)=>b[1]-a[1]).slice(0,5)));board(true)}catch{$('save').textContent='無法儲存'}}
+}
+document.onvisibilitychange=()=>{if(document.hidden&&classic&&active)menu()}
+setInterval(()=>{if(!active||!classic)return;let now=performance.now();time=Math.max(0,time-(now-last)/1000);last=now;hud();if(time<=0)finish(false)},200)
+async function init(){
+ try{await Promise.all([load('map','../../assets/universe_map_bg.png'),...['v','orange','orange_king','scorpion'].map(n=>load(n,'../volleyball/assets/characters/'+n+'/'+n+'_volleyball_'+(n==='v'?'win':'idle')+'.webp'))]);ready=true;begin()}
+ catch{$('notice').textContent='圖片載入失敗';$('help').textContent='重新載入';$('help').onclick=()=>location.reload()}
+}
+init()
+</script></html>
