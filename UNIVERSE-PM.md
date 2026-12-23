@@ -27,3 +27,8 @@
 ## 2026-12-23 製作人驗收與工程 D MG-02 Test 1
 - 美術 C Academy Test 4 材質版平板實測流暢。工程 D MG-01 讀取動畫 R2（1225e909）製作人確認 OK。
 - MG-02 氣球排球獨立預覽 94ea549，https://9627551b.balloon-v-universe-staging.pages.dev/mini-games/volleyball/ 。歡樂版自動跑跳先得 3 分，經典版手動先得 5 分。本機 Chromium 兩種模式結算與重玩通過，待製作人試玩。分數暫不寫入，後續接入 B 選單與 A 雙難度分榜。未發布正式版。
+
+## 2026-12-23 MG-02 氣球排球 Test 5 製作人驗收通過
+- 工程 D 經典版集氣、主動預約、縮圈與流星殺球，以及美術 C 小V專屬立繪通過。基準 dev/mg02-volleyball-test5 @ 2cf6fd2aa03eeef47d94f8e73aefbf3f1903fca0。
+- [驗收版](https://cf54be04.balloon-v-universe-staging.pages.dev/mini-games/volleyball/play?level=classic) 保留五分制，歡樂版維持原設定。練習和展示模式不得計入排名。
+- 下一步由 B 接入快速遊玩選單、A 接入雙難度分榜。此次只記錄驗收，未合併或正式發布。
