@@ -224,7 +224,15 @@ function fatigueOf(opponentId, returns) {
   return Math.min(1, (returns - F.startAt + 1) / (F.fullAt - F.startAt + 1));
 }
 
-const OPPONENT_ORDER = ['scorpion'];
+const selection7=new URLSearchParams(location.search);
+const requested7=selection7.get('opponent');
+const chosen7=requested7==='orange'||(requested7==='orange_king'&&selection7.get('level')!=='happy')?requested7:'scorpion';
+const OPPONENT_ORDER=[chosen7];
+const king7=chosen7==='orange_king', citrus7=chosen7==='orange';
+const factor7=king7?16:citrus7?13:10;
+const score7=()=>Math.round(pointsMG*factor7/10);
+const move7=king7?'王級重砲':citrus7?'橘旋飛球':'毒蠍突襲';
+const tint7=king7?'#ff4524':citrus7?'#ff9625':'#b245ff';
 const DIFFICULTY_ID = { scorpion: 'beginner', orange: 'intermediate', orange_king: 'advanced' };
 
 // =========================================================
@@ -419,7 +427,7 @@ const params = new URLSearchParams(location.search);
 const little=params.get('level')==='happy';
 if(little) CONFIG.TARGET_SCORE=3;
 const hosted6=params.get('hosted')==='1'&&parent!==window&&!params.has('preview')&&!params.has('practice')&&!params.has('debug');
-const mode6=little?'happy':'classic',rules6='volleyball-'+mode6+'-test6';
+const mode6=little?'happy':'classic',rules6='volleyball-'+mode6+'-test7';
 let ticket6=null,sent6=false,points6=[],stats6={returns:0,perfect:0};
 function post6(op,data={}){
  if(hosted6)parent.postMessage({op,runId:ticket6?.runId,...data},location.origin)
@@ -430,7 +438,7 @@ function boot6(){
  addEventListener('message',e=>{
   if(e.origin!==location.origin||e.source!==parent)return;
   const m=e.data||{},t=m.ticket;
-  if(m.op==='start'&&!ticket6&&t?.runId&&t.gameId==='volleyball'&&t.modeId===mode6&&t.rulesVersion===rules6){
+  if(m.op==='start'&&!ticket6&&t?.runId&&t.gameId==='volleyball'&&t.modeId===mode6&&t.rulesVersion===rules6&&t.opponentId===chosen7){
     ticket6=t;prepareMatch();return
   }
   if(!ticket6||m.runId&&m.runId!==ticket6.runId)return;
@@ -440,7 +448,7 @@ function boot6(){
 }
 function finish6(){
  if(!hosted6||!ticket6||sent6)return;
- sent6=true;post6('finish',{gameId:'volleyball',modeId:mode6,rulesVersion:rules6,seed:ticket6.seed,score:pointsMG,completed:true,practice:false,preview:false,points:points6})
+ sent6=true;post6('finish',{gameId:'volleyball',modeId:mode6,rulesVersion:rules6,seed:ticket6.seed,opponentId:chosen7,baseScore:pointsMG,score:score7(),completed:true,practice:false,preview:false,points:points6})
 }
 
 let pointsMG=0, perfectMG=false, perfectFX=0, returnsMG=0, bonusMG=0;
@@ -453,27 +461,43 @@ let chargeNote='',chargeTime=0;
 const portrait=new Image();
 if(!little)portrait.src='meteor.webp';
 // MG02 Test 6 • Scorpion counter. Independent from player charge and scoring.
-const drill=!little&&params.get('practice')==='defense';
+const defense7=!little||citrus7;
+const drill=defense7&&params.get('practice')==='defense';
 const venomArt=new Image();
-if(!little)venomArt.src='scorpion-spike.webp';
+if(defense7)venomArt.src=chosen7+'-spike.webp';
 let venom=null,venomUsed=false,venomCount=0,blockTap=false,shieldGlow=0;
-const blockWindow=t=>t>=1.14&&t<=1.7;
+const blockEnd7=little?2.05:1.70;
+const blockWindow=t=>t>=1.14&&t<=blockEnd7;
+function aura7(){
+ if(!defense7||game.state!==STATE.RALLY||venomUsed&&venom?.phase!=='warning'||!venom&&venomCount<2)return;
+ const g=ctx,t=performance.now()/250;
+ g.save();g.translate(cpu.x,cpu.y);
+ const radius=cpu.r*1.65+13*Math.sin(t*2);
+ const glow=g.createRadialGradient(0,0,0,0,0,radius*1.55);
+ glow.addColorStop(0,tint7);glow.addColorStop(.62,tint7+'ad');glow.addColorStop(1,tint7+'00');
+ g.fillStyle=glow;g.fillRect(-240,-240,480,480);
+ for(let i=0;i<6;i++){
+  g.rotate(Math.PI/3);g.beginPath();g.strokeStyle=i%2?'#fff59b':tint7;g.lineWidth=king7?11:6;
+  g.arc(0,0,radius+i%2*10,t,t+(citrus7?.89:.52));g.stroke()
+ }
+ g.restore()
+}
 function challenge(){
- if(little||practice||venom||venomUsed||classicActive||classicMeteor||game.state!==STATE.RALLY)return;
+ if(!defense7||practice||venom||venomUsed||classicActive||classicMeteor||game.state!==STATE.RALLY)return;
  if(!drill&&++venomCount<3)return;
  venomUsed=true;venomCount=0;blockTap=false;
- venom={phase:'aim',t:0,block:false,trail:[],sx:ball.x,sy:ball.y};
+ venom={phase:'warning',quiet:0,t:0,block:false,trail:[],sx:ball.x,sy:ball.y};
  sfx('serve_whistle',.6);
 }
 // Resolve against the displayed cue before advancing the simulation.
 // Keep the first result on the same cut-in and swallow repeat taps.
-function judgeCue(q,pressed,dt,valid){
+function judgeCue(q,pressed,dt,valid,end=1.70){
  if(!q.result){
-   if(pressed || q.t>1.70){
-     q.result=valid(q.t)?'hit':q.t>1.70?'late':'early';
+   if(pressed || q.t>end){
+     q.result=valid(q.t)?'hit':q.t>end?'late':'early';
    }else{
      q.t+=dt;
-     if(q.t<=1.70)return false;
+     if(q.t<=end)return false;
      q.result='late';
    }
    q.hold=.50;
@@ -500,10 +524,11 @@ function cueText(q,success){
  return q.result==='hit'?success:q.result==='early'?'太早了！':'太晚了！';
 }
 function defenseInput(e){
- if(venom?.phase!=='aim'||game.state!==STATE.RALLY)return;
+ if(!['warning','aim'].includes(venom?.phase)||game.state!==STATE.RALLY)return;
  if(e.type==='pointerdown'&&(e.button!==0||e.target.closest('#btnPause,#btnMute')))return;
  if(e.type==='keydown'&&e.code!=='Space')return;
  e.preventDefault();e.stopImmediatePropagation();
+ if(venom.phase==='warning'||venom.quiet>0){venom.quiet=.18;return}
  if(!e.repeat)blockTap=true;
 }
 addEventListener('pointerdown',defenseInput,true);addEventListener('keydown',defenseInput,true);
@@ -512,9 +537,14 @@ function defendStep(dt){
  if(game.state!==STATE.RALLY)return false;
  shieldGlow=Math.max(0,shieldGlow-dt);
  if(!a)return false;
+ a.quiet=Math.max(0,a.quiet-dt);
+ if(a.phase==='warning'){
+   if((a.t+=dt)>=.60){clearAllInputs();blockTap=false;a.phase='aim';a.t=0}
+   return true
+ }
  if(a.phase==='aim'){
    const tapped=blockTap;blockTap=false;
-   if(!judgeCue(a,tapped,dt,blockWindow))return true;
+   if(!judgeCue(a,tapped,dt,blockWindow,blockEnd7))return true;
    a.block=a.result==='hit';
    a.phase='attack';a.t=0;a.x=a.block?Math.max(85,Math.min(452,player.x-68)):(player.x<275?player.x+165:player.x-175);
    a.start=Math.max(812,Math.min(1140,cpu.x));
@@ -536,17 +566,19 @@ function defendStep(dt){
      return true;
    }
    if(!a.launched){a.launched=true;cpu.poseDir=-1;cpu.poseTimer=.32;sfx('ball_hit')}
-   const u=Math.min(1,(a.t-.26)/.87);
+   const flight=king7?.65:citrus7?.79:.87,u=Math.min(1,(a.t-.26)/flight);
    a.trail.push([ball.x,ball.y]);if(a.trail.length>11)a.trail.shift();
-   ball.x=a.start+(a.x-a.start)*u;ball.y=154+(CONFIG.GROUND_Y-BR-154)*u**3;
-   ball.vx=(a.x-a.start)/.87;ball.vy=3*(CONFIG.GROUND_Y-BR-154)*u*u/.87;ball.spin-=dt*19;
+   ball.x=a.start+(a.x-a.start)*u;ball.y=154+(CONFIG.GROUND_Y-BR-154)*u**3+(citrus7?52*Math.sin(u*2*Math.PI):0);
+   ball.vx=(a.x-a.start)/flight;ball.vy=3*(CONFIG.GROUND_Y-BR-154)*u*u/flight;ball.spin-=dt*19;
    cpuCtrl.left=cpuCtrl.right=false;updateCharacter(cpu,dt,false,false);
    updateCharacter(player,dt,!a.block,true);
    if(a.block&&u>=.86){
      a.phase='save';a.t=0;a.bx=ball.x;a.by=ball.y;a.trail=[];
      shieldGlow=.85;player.poseTimer=.23;player.poseDir=1;player.hitTimer=0;
      game.lastToucher='left';game.returnCounted=false;game.ballEventId++;
-     classicSave=true;incomingSpike=false;sfx('ball_bounce');return true;
+     classicSave=true;incomingSpike=false;sfx('ball_bounce');
+     if(little){venom=null;arcMG('left',false)}
+     return true;
    }
    if(!a.block&&ball.x<NET_LEFT-BR){
      resolveCharacter(player);
@@ -565,35 +597,36 @@ function defendStep(dt){
  return true;
 }
 function drawDefense(){
- if(little||game.state!==STATE.RALLY)return;
+ if(!defense7||game.state!==STATE.RALLY)return;
  if(shieldGlow>0)bannerText('完美防禦！',180,'#095581',40);
  const a=venom;if(!a)return;
+ if(a.phase==='warning'){bannerText('⚠ '+move7+'！準備防禦',228,'#562151',49);return}
  const g=ctx;g.save();
  if(a.phase==='aim'){
    const t=a.t,go=blockWindow(t),cx=260,cy=354;
    g.fillStyle='#15102f99';g.fillRect(0,0,1280,720);
    const grad=g.createLinearGradient(0,0,1280,0);
-   grad.addColorStop(0,'#0a2b55');grad.addColorStop(.57,'#511769');grad.addColorStop(1,'#c02481');
+   grad.addColorStop(0,'#0a2b55');grad.addColorStop(.57,'#511769');grad.addColorStop(1,tint7);
    g.fillStyle=grad;g.strokeStyle='#e99cff';g.lineWidth=10;
    g.beginPath();g.moveTo(0,126);g.lineTo(1280,191);g.lineTo(1280,615);g.lineTo(0,548);g.closePath();g.fill();g.stroke();
    for(let i=0;i<28;i++){
     const y=208+i*12,x=1280-((i*351+850*t)%1700);
     g.fillStyle='#ffffff1c';g.fillRect(x,y,240,i%4+1)
    }
-   const art=venomArt.naturalWidth?venomArt:sprites.chars.scorpion?.images.jump;
+   const art=venomArt.naturalWidth?venomArt:sprites.chars[chosen7]?.images.jump;
    if(art){const k=Math.min(510/art.naturalWidth,465/art.naturalHeight);
     g.drawImage(art,1024-art.naturalWidth*k/2+Math.max(0,1-t/.22)*480,359-art.naturalHeight*k/2,art.naturalWidth*k,art.naturalHeight*k)}
    g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
    function text6(msg,x,y,size,color){
      g.font='900 '+size+'px system-ui';g.strokeStyle='#200e41';g.lineWidth=10;g.strokeText(msg,x,y);g.fillStyle=color;g.fillText(msg,x,y)
    }
-   text6('蠍子怪出招！',602,252,37,'#ffb9ec');text6('毒蠍突襲',602,336,74,'#fff095');
+   text6((king7?'橘子王':citrus7?'橘子怪':'蠍子怪')+'出招！',602,252,37,'#ffb9ec');text6(move7,602,336,74,'#fff095');
    if(a.result){
      cueBadge(g,a,cx,cy);
      text6(cueText(a,'防禦成功！'),602,434,55,a.result==='hit'?'#86ffe3':'#ffb499');
      g.restore();return
    }
-   text6(go?'快點防禦！':'兩圈重合時點！',602,434,43,go?'#75fff7':'white');
+   text6(isTouchDevice?(go?'點一下防禦！':'兩圈重合時點！'):(go?'按空白鍵防禦！':'重合時按空白鍵'),602,434,43,go?'#75fff7':'white');
    g.translate(cx,cy);
    g.beginPath();g.arc(0,0,97,0,Math.PI*2);g.fillStyle='#092f59';g.fill();
    g.strokeStyle='#ffe05a';g.lineWidth=11;g.stroke();
@@ -617,7 +650,7 @@ function chargeUI(){
  if(little)return;
  el.controls.style.visibility=(classicActive||venom?.phase==='aim')?'hidden':'';gauge.hidden=venom?.phase==='aim'||!!cutMG||![STATE.SERVE_READY,STATE.RALLY,STATE.POINT_SCORED].includes(game.state);
  const ready=classicCharge===100;
- const label=classicArmed?'已預約 · 取消':ready?isTouchDevice?'★ 流星殺球':'★ 流星殺球 [X]':chargeTime>0?chargeNote+'  '+classicCharge+'%':'集氣  '+classicCharge+'%';
+ const label=classicArmed?(isTouchDevice?'已預約 ✓':'已預約 · X 取消'):ready?isTouchDevice?'預約殺球':'★ 流星殺球 [X]':chargeTime>0&&!isTouchDevice?chargeNote+'  '+classicCharge+'%':'集氣  '+classicCharge+'%';
  if(gauge.textContent!==label){
    gauge.textContent=label;gauge.style.setProperty('--energy',classicCharge+'%');
    gauge.classList.toggle('full',ready);gauge.setAttribute('aria-pressed',String(classicArmed));
@@ -721,7 +754,7 @@ function cutArtMG(){
  if(!hasArt&&v)g.drawImage(v,-140+enter*24,164,790,790);
  g.textAlign='center';g.lineJoin='round';
  function label(s,x,y,size,col){g.font='900 '+size+'px sans-serif';g.lineWidth=10;g.strokeStyle='#28104f';g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y)}
- g.save();g.translate(hasArt?634:616,340);g.rotate(-.076);label('小V 必殺技',0,-64,39,'white');label('流星殺球',0,24,76,'#fff07d');label(cutMG.result?cueText(cutMG,'殺球成功！'):go?'點一下！':t>1.28?'繼續回擊':'兩圈重合時點！',0,100,45,cutMG.result?(cutMG.result==='hit'?'#86ffe3':'#ffb499'):'white');g.restore();
+ g.save();g.translate(hasArt?634:616,340);g.rotate(-.076);label('小V 必殺技',0,-64,39,'white');label('流星殺球',0,24,76,'#fff07d');label(cutMG.result?cueText(cutMG,'殺球成功！'):go?(isTouchDevice?'點一下！':'按空白鍵！'):t>1.28?'繼續回擊':isTouchDevice?'兩圈重合時點！':'重合時按空白鍵',0,100,45,cutMG.result?(cutMG.result==='hit'?'#86ffe3':'#ffb499'):'white');g.restore();
  g.restore(); // free the timing rings from the diagonal portrait mask
  if(hasArt){
    g.save();g.translate(-560*(1-enter),0);g.shadowColor='#29104099';g.shadowBlur=12;
@@ -772,7 +805,7 @@ function arcMG(side,serve){
  let x1,duration,h;
  if(!left){
    // Leave the whole descending half playable, including on a jumping counter.
-   x1=125+Math.random()*220;duration=(jump?1.98:2.22)-.24*pace;h=jump?235:295;
+   x1=125+Math.random()*220;duration=((jump?1.98:2.22)-.24*pace)/(citrus7?1.2:1);h=jump?235:295;
  }else if(serve){
    x1=935+Math.random()*130;duration=1.85;h=284;
  }else{
@@ -797,13 +830,13 @@ function arcMG(side,serve){
     reaction:serve?0:.11+Math.random()*.13,trail:[]};
  armedMG=false;
  const vx=(x1-ball.x)/duration,vy=(y1-ball.y-4*h)/duration;
- if(serve){serveBall(side,vx,vy);return}
+ if(serve){serveBall(side,vx,vy);if(!left)challenge();return}
  ball.vx=vx;ball.vy=vy;
  c.hitFlash=.18;c.hitUsed=true;c.poseDir=left?1:-1;c.lookDir=c.poseDir;
  c.poseTimer=jump?.24:CHARACTER_VISUAL_CONFIG.DIVE_POSE_TIME;
  if(jump&&left)smashFX=.42;
  sfx('ball_hit');if(jump)sfx('ball_bounce',.48,.035);
- markTouch(c);game.ballEventId++;
+ markTouch(c);if(!left)challenge();game.ballEventId++;
 }
 function assistedStep(dt){
  const prev=ball.x,q=shot;
@@ -826,12 +859,12 @@ function assistedStep(dt){
  if(ball.y+BR>=CONFIG.GROUND_Y){ball.y=CONFIG.GROUND_Y-BR;return true}
  return false;
 }
-window.mgScore=()=>pointsMG;
+window.mgScore=score7;
 window.mgState=()=>({cueResult:venom?.phase==="aim"?venom.result||null:cutMG?.result||null,defense:venom?.phase==="aim"?venom.result||(blockWindow(venom.t)?"tap":"wait"):venom?.phase||null,charge:classicCharge,armed:classicArmed,special:cutMG?cutMG.result||(windowMG(cutMG.t)?"tap":"wait"):null,meteor:!!shot?.meteor,state:game.state,left:game.score.left,right:game.score.right,target:CONFIG.TARGET_SCORE,
-  mode:little?'happy':'classic',server:game.server,score:pointsMG,ready:matchAssetsReady,
+  mode:little?'happy':'classic',server:game.server,opponentId:chosen7,baseScore:pointsMG,score:score7(),ready:matchAssetsReady,
   ball:{x:ball.x,y:ball.y,vx:ball.vx,vy:ball.vy},player:{x:player.x,y:player.y},
   cue:hintMG(),canHit:game.state===STATE.RALLY&&(little?hintMG():inHitRange(player)),returns:returnsMG,bonus:bonusMG});
-window.mgStart=(id='scorpion')=>{
+window.mgStart=(id=chosen7)=>{
  if(!matchAssetsReady||starting||game.state!==STATE.TITLE)return false;
  chooseOpponent(id);return true;
 };
@@ -1066,6 +1099,7 @@ function serveBall(side, vx, vy) {
 }
 
 function playerServe() {
+  if(drill&&little)return arcMG('right',true);
   if(drill){ball.x=cpu.x;ball.y=330;serveBall('right',-350,-240);challenge();return}
   if(practice)return practiceFeed();
   if(little)return arcMG('left',true);
@@ -1101,7 +1135,7 @@ function updateCharacter(c, dt, canMove, allowActiveHit) {
 
   // 水平：直接設定速度 → 反應快、放開立即停
   const dir = canMove ? (ctrl.right ? 1 : 0) - (ctrl.left ? 1 : 0) : 0;
-  c.vx = dir * CONFIG.CHAR_MOVE_SPEED * (little?(c===cpu?Math.max(.23,.66-.081*game.rallyReturns):1.22):1);
+  c.vx = dir * CONFIG.CHAR_MOVE_SPEED * (little?(c===cpu?Math.max(.23,citrus7?.73-.07*game.rallyReturns:.66-.081*game.rallyReturns):1.22):1);
   // 純視覺：移動時面向移動方向；停下一小段時間後轉回面向球網（看著對手）
   if (dir !== 0) { c.lookDir = dir; c.lookHold = CHARACTER_VISUAL_CONFIG.TURN_BACK_DELAY; }
   else if ((c.lookHold -= dt) <= 0) c.lookDir = c.facing;
@@ -2299,7 +2333,7 @@ function drawChar(c) {
 
 function drawBall() {
  if(venom?.phase==='attack'){
-   ctx.save();venom.trail.forEach(([x,y],i)=>{ctx.globalAlpha=(i+1)*.06;ctx.fillStyle=i%2?'#812bff':'#ff76f6';ctx.beginPath();ctx.arc(x,y,BR*(i+1)/12,0,Math.PI*2);ctx.fill()});ctx.restore()
+   ctx.save();venom.trail.forEach(([x,y],i)=>{ctx.globalAlpha=(i+1)*.06;ctx.fillStyle=i%2?tint7:'#fff396';ctx.beginPath();ctx.arc(x,y,BR*(i+1)/12,0,Math.PI*2);ctx.fill()});ctx.restore()
  }
   if((little||classicMeteor)&&shot?.jump&&game.state===STATE.RALLY){
     ctx.save();ctx.lineCap="round";
@@ -2342,7 +2376,7 @@ function drawBall() {
 }
 
 function drawHUD() {
-  ctx.save();ctx.font='bold 21px sans-serif';ctx.textAlign='center';ctx.fillStyle='#44296e';ctx.fillText((little?'歡樂':'經典')+'版 · '+pointsMG+' 積分',640,132);ctx.restore();
+  ctx.save();ctx.font='bold 21px sans-serif';ctx.textAlign='center';ctx.fillStyle='#44296e';ctx.fillText((little?'歡樂':'經典')+'版 · '+score7()+' 積分',640,132);ctx.restore();
   if(boomMG>0)bannerText("★ 流星殺球！",180,"#ab2800",46);else if(smashFX>0)bannerText('跳躍殺球！',185,'#ad3d00',38);else if(perfectFX>0)bannerText('★ 完美回擊 +15',180,'#be7600',36);
   const W = CONFIG.WORLD_W;
   const oppName = AI_PROFILES[game.opponent].name;
@@ -2370,7 +2404,7 @@ function drawHUD() {
 
   const st = game.state === STATE.PAUSED ? game.pausedFrom : game.state;
   if (st === STATE.SERVE_READY) {
-    const text = game.server === 'left' ? (little?'點一下發球！':isTouchDevice ? '按「擊」發球' : '按 Space 發球') : `${oppName}準備發球…`;
+    const text = game.server === 'left' ? (little?(isTouchDevice?'點一下發球！':'按空白鍵發球'):isTouchDevice ? '按「擊」發球' : '按 Space 發球') : `${oppName}準備發球…`;
     bannerText(text, 160, game.server === 'left' ? '#7b4cc9' : '#e07a1f');
   }
   if (st === STATE.POINT_SCORED && game.pointWinner) {
@@ -2474,7 +2508,7 @@ function render() {
   drawBackground();
   drawNet();
   drawChar(player);
-  drawChar(cpu);
+  aura7();drawChar(cpu);
   drawBall();
   if (game.state !== STATE.TITLE) drawHUD();
   if(params.get('preview')==='meteor'&&game.state===STATE.SERVE_READY){
@@ -2482,11 +2516,11 @@ function render() {
   }else if(game.state===STATE.RALLY)cutArtMG();
   chargeUI();
   if(!little&&!cutMG&&!venom&&classicArmed&&game.state===STATE.RALLY)
-    bannerText('球靠近時按「擊」或空白鍵',690,'#371959',26);
+    bannerText(isTouchDevice?'球靠近時按「擊」':'球靠近時按空白鍵',690,'#371959',26);
   if(practice&&game.state===STATE.SERVE_READY)bannerText('按「擊」開始餵球',690,'#371959',24);
   drawDefense();
   if(drill&&game.state===STATE.SERVE_READY)bannerText('防禦練習 · 按擊開始',690,'#451957',27);
-  if(!little&&!drill&&game.state===STATE.SERVE_READY&&!practice)bannerText('滿氣後點左上角或按 X 預約，再主動擊球',695,'#371959',24);
+  if(!little&&!drill&&game.state===STATE.SERVE_READY&&!practice)bannerText(isTouchDevice?'滿氣後點「擊」上方預約殺球':'滿氣後按 X 預約，再按空白鍵擊球',695,'#371959',24);
   if (debugOn) drawDebug();
 }
 
@@ -2617,7 +2651,7 @@ function prepareMatch(){
    controls.forEach(b=>{b.disabled=!matchAssetsReady;b.style.opacity=matchAssetsReady?'1':'.55'});
    MiniLoading.progress(ready,states.length||1);
    if(matchAssetsReady){
-     MiniLoading.finish();chooseOpponent('scorpion');return
+     MiniLoading.finish();chooseOpponent(chosen7);return
    }
    if(start)start.textContent=matchAssetsReady?'🏐 開始比賽':'載入圖片與音效 '+ready+' / '+states.length;
    if(failed){MiniLoading.fail();return;
@@ -2662,7 +2696,7 @@ function showGameOver() {
     showOverlay('over');
     return;
   }
-  el.reward.textContent='本局積分 '+pointsMG+'　・　有效回擊 '+returnsMG+' 次';
+  el.reward.textContent='本局積分 '+score7()+'（×'+(factor7/10)+'）'+'　・　有效回擊 '+returnsMG+' 次';
   showOverlay('over');return;
 
 }
@@ -2911,6 +2945,14 @@ function layoutControls(w, h) {
   const baseY = h - T.EDGE - safe.b - d / 2;
   const leftX = T.EDGE + safe.l + d / 2;
   const rightX = w - T.EDGE - safe.r - d / 2;
+  if(isTouchDevice&&!little){
+    if(gauge.parentNode!==el.stage)el.stage.appendChild(gauge);
+    const width=Math.max(86,d+14),height=Math.max(44,Math.round(d*.58));
+    Object.assign(gauge.style,{zIndex:24,width:width+'px',height:height+'px',
+      left:Math.min(w-safe.r-width-4,rightX-width/2)+'px',top:(baseY-d/2-gap-height-4)+'px',
+      fontSize:Math.round(width*.165)+'px'});
+    gauge.classList.add('thumb')
+  }
   const pos = {
     'left:left': [leftX, baseY],
     'left:right': [leftX + d + gap, baseY],
@@ -3098,8 +3140,8 @@ loadBall();
 loadCourt();
 loadCharacter('v');
 // 背景預先載入三位對手（不阻擋畫面）
-loadCharacter('scorpion');
-setOpponent('scorpion');
+loadCharacter(chosen7);
+setOpponent(chosen7);
 goToTitle();
 layout();
 requestAnimationFrame(frame);

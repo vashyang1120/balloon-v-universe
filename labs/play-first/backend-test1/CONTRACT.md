@@ -82,3 +82,9 @@ localEvidence={seed,inputs}。inputs 最多 900 筆，依非遞減遊戲秒 0≤
 points 依每球先後順序排列，每筆包含 winner（left 為玩家，right 為電腦）、returns（有效回擊含完美）、perfect（完美回擊次數）。每球加 min(45, 10×returns+5×perfect)，每贏一球加 50，全場獲勝加 100。歡樂版先得 3、經典版先得 5，到達目標即終局。後端核對終局、逐球計算、票據及版本，回傳 left、right、target、score、verification='rally-ledger'。這項驗證以客戶端逐球資料為依據，無法獨立證明實際操作或物理結果，不授予正式排名及獎勵。
 
 執行 node --test volleyball.test.mjs 可回歸。整合啟動程式另提供 /mini-games/volleyball/ 同源路徑，來源為 play-first 同層 mini-games/volleyball 或工作包 V/volleyball。
+
+## MG-02 Test 7（取代 Test 6，新舊榜隔離）
+
+start / replay 用 volleyball-happy-test7 或 volleyball-classic-test7，增加 opponentId。兩模式均可選 scorpion ×1、orange ×1.3，僅 classic 可選 orange_king ×1.6。選定後與場次綁定，重送同一 requestId 不可換對手。finish 事件沿用原逐球資料，另傳 opponentId、baseScore 原分、score 加成後分數。伺服器重算原分後一次以整數倍率換算，Math.round(baseScore × 13 / 10) 等，不能逐球取整。回應含 multiplier，例 265 分對橘子怪為 345 分。測試只查核票據與逐球資料，不重演物理。
+
+每模式僅一榜。board 不必帶 opponentId。me、rows、top3 均顯示創下該最高分的對手，lastPlay 另記最近對手。相同最高分保留最先取得的紀錄。同分並列。舊 Test 6 資料保留並移至對應 -v6 榜，不開放舊規則開局或結算。升級前請備份並結束舊試玩場次。MG-01 既有排行榜不變。

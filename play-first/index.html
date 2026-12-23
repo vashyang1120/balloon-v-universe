@@ -2,7 +2,7 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
-<title>氣球小V遊戲宇宙｜Integration Test 1 · MG-02 Test 6</title>
+<title>氣球小V遊戲宇宙｜Integration Test 1 · MG-02 Test 7</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#24336c;background:radial-gradient(circle,#fff9 1.5px,transparent 2px) 0 0/4vh 4vh,linear-gradient(#80dafe,#e3fcff 68%,#aff1e4);font:bold clamp(15px,2.55vmin,30px) "Microsoft JhengHei",sans-serif;text-align:center}
 body:before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse 24% 23% at 0 60%,white 60%,transparent 61%),radial-gradient(ellipse 22% 30% at 100% 32%,#fff 60%,transparent 61%);z-index:-1;opacity:.58}
@@ -150,6 +150,34 @@ select{font:inherit;color:inherit;padding:.4em;border-radius:1em;background:#ebf
  .dual .row{gap:7px}.dual .row button{padding:.45em .6em}
  .dual .headline{font-size:14px}
 }
+[data-page=difficulty],[data-page=opponents],[data-page=result],[data-page=rank]{overflow:auto;justify-content:safe center}
+.choices.rivals{grid-template-columns:repeat(3,1fr);gap:1.8vw}
+.rivals button{color:#30296e;background:#fff;gap:1vh}
+.rivals .art{display:grid;place-items:center;background:linear-gradient(#a8f0db,#e8ffde)}
+.rivals .art img{position:static;height:94%;max-width:94%;filter:drop-shadow(0 1vh 1vh #774d9530)}
+.rivals .orange .art{background:linear-gradient(#ffcf78,#fff2cd)}
+.rivals .orange_king .art{background:linear-gradient(#d8b5ff,#ffdfda)}
+.rivals small{color:#6551b5}
+.orangeBonus{background:#fff0c8;border:2px solid #ffbe45;color:#8f4208}
+.rivalTag{font-size:max(.76em,11px);display:block;color:#64488a;white-space:nowrap;line-height:1.14}
+.me .rivalTag{color:#813800}
+.dual .rank .points,.dual .podium .points{font-size:1em;text-align:right;white-space:nowrap}
+.dual .podium .points{line-height:1.2}
+.dual .podium span{min-width:0}
+[data-page=rank] .dual .rank span{flex:1}
+@media(orientation:portrait){
+ .choices.rivals{width:92vw;grid-template-columns:1fr}
+ .rivals button{display:flex;align-items:center;justify-content:space-evenly;padding:0 2vw 0 0}
+ .rivals .art{width:33%;height:18dvh}
+ .rivals span{font-size:1.05em}
+ .rivals small{font-size:.8em}
+ .dual .podium .points .rivalTag{display:inline-block;margin-left:5px}
+}
+@media(max-height:520px){
+ .rivalTag{font-size:11px}
+ .dual .scores{font-size:14px}
+ [data-page=result] section{gap:1.1vh}
+}
 </style></head>
 <body><main id="app"></main>
 <script>
@@ -165,17 +193,17 @@ function simulator(){
  const key=p=>JSON.stringify([p.displayId,p.baseAvatarKey]);
  const seed={displayId:'星星',baseAvatarKey:'cat1',best:{}};
  profiles.set(key(seed),seed);
- function evidence(runId,score,board,kind='complete'){
-  const ref=uid();proofs.set(ref,{runId,score,board,kind});return ref
+ function evidence(runId,score,board,kind='complete',extra={}){
+  const ref=uid();proofs.set(ref,{runId,score,board,kind,...extra});return ref
  }
- function standings(score,scenario,board=""){
+ function standings(score,scenario,board="",rival){
   const top=scenario==='first'?score-1:scenario==='158'?score+1565:scenario==='tie'?score+20:board.includes("/classic/")?635:565;
   const rows=Array.from({length:205},(_,i)=>({
-   score:Math.max(0,top-i*10),mine:false,baseAvatarKey:keys[i%6],
+   score:Math.max(0,top-i*10),mine:false,opponentId:board.startsWith("volleyball/")?Object.keys(rivals)[i%(board.includes("/classic/")?3:2)]:undefined,baseAvatarKey:keys[i%6],
    displayId:['海星','泡泡','小熊','布丁','蜜桃','可可','月亮','豆豆'][i%8]+(1+Math.floor(i/8))
   }));
   if(scenario==='empty')rows.length=0;
-  if(scenario==='first'&&score===0)rows.unshift({mine:true,score});else rows.push({mine:true,score});
+  if(scenario==='first'&&score===0)rows.unshift({mine:true,score,opponentId:rival});else rows.push({mine:true,score,opponentId:rival});
   rows.sort((a,b)=>b.score-a.score);
   rows.forEach((r,i)=>r.rank=i&&rows[i-1].score===r.score?rows[i-1].rank:i+1);
   const i=rows.findIndex(x=>x.mine),from=Math.max(0,Math.min(i-1,rows.length-3));
@@ -232,6 +260,7 @@ function simulator(){
    if(Date.now()<r.review)return {state:'pending_review'};
    const {board,score}=r.result;
    const old=board?s.player.best[board]:undefined;
+   if(board&&(old===undefined||score>old))(s.player.rivals??={})[board]=r.result.opponentId;
    if(board)s.player.best[board]=Math.max(old??0,score);
    r.state='claimed';
    return r.receipt={state:r.state,submissionId:uid(),slot:null,board,previous:old}
@@ -239,7 +268,7 @@ function simulator(){
   if(op==='rank'&&r.receipt){
    if(test==='rank'&&!r.readFailed){r.readFailed=true;fail('OFFLINE')}
    const board=r.result.board;
-   return board?standings(s.player.best[board],test,board):{state:'unranked',me:null,rows:[]}
+   return board?standings(s.player.best[board],test,board,s.player.rivals?.[board]):{state:'unranked',me:null,rows:[]}
   }
   fail('STATE')
  }
@@ -247,7 +276,7 @@ function simulator(){
   await sleep(board.includes('/classic/')?240:100);
   const s=sessions.get(token);if(!s||grant&&s.grant!==grant)fail('REVOKED');
   const best=grant?s.player.best[board]:guestScore;
-  return best===undefined?null:standings(best,scenario,board)
+  return best===undefined?null:standings(best,scenario,board,grant?s.player.rivals?.[board]:guestRivals[board])
  }
  return {call,evidence,preview:standings,otherBoard}
 }
@@ -284,11 +313,32 @@ function illustration(i){
 const variants={happy:'🌈 歡樂版',classic:'⭐ 經典版'};
 const rules={happy:'happy-test2',classic:'whack-a-mole-v0.1.4-test-1'};
 const ranked=i=>i===7||i===8;
-const rule=(i,m)=>i===8?'volleyball-'+m+'-test6':rules[m];
+const rule=(i,m)=>i===8?'volleyball-'+m+'-test7':rules[m];
 const boardKey=m=>ids[game]+'/'+m+'/'+rule(game,m); // private mock partition, never a server boardId
 let entry='B',querySeq=0,viewMode,roundRank,roundPraise,roundNotice;
 const modes=fn=>['happy','classic'].map(fn).join('');
-function launch(m,i=game){level=m;start(i===8?8:7)}
+const rivals={scorpion:['蠍子怪',1],orange:['橘子怪',1.3],orange_king:['橘子王',1.6]};
+const allowedRival=(m,id)=>Object.hasOwn(rivals,id)&&(m==='classic'||(m==='happy'&&id!=='orange_king'));
+const rivalLabel=id=>Object.hasOwn(rivals,id)?rivals[id][0]+' ×'+rivals[id][1]:'';
+const rivalTag=id=>game===8&&rivalLabel(id)?'<small class="rivalTag">'+rivalLabel(id)+'</small>':'';
+let opponentId='scorpion',guestRivals={};
+function launch(m,i=game){
+ if(i!==8){level=m;return start(7)}
+ if(m==='classic')return chooseRival();
+ return serveVolley('happy','scorpion')
+}
+function serveVolley(m,id){
+ if(!allowedRival(m,id))return;
+ level=m;opponentId=id;return start(8)
+}
+function chooseRival(){
+ show('opponents','<header>'+btn('‹ 返回','difficulty(8)')+'<strong>⭐ 經典版</strong><span>選擇對手</span></header><div class="choices rivals">'+Object.entries(rivals).map(([id,[name,mult]])=>
+  btn('<div class="art"><img alt="" src="../mini-games/volleyball/assets/characters/'+id+'/'+id+'_volleyball_idle.webp"></div><span>'+name+'</span><small>積分 ×'+mult+'</small>',"serveVolley('classic','"+id+"')",id)
+ ).join('')+'</div><small>擊敗更強的對手，挑戰更高積分！</small>')
+}
+const bonusAllowed=()=>game===8&&run?.level==='happy'&&run.opponentId==='scorpion';
+function challengeOrange(){if(!bonusAllowed())return;return serveVolley('happy','orange')}
+
 function splitCard(){
  return '<div class="card duo">'+illustration(7)+'<strong>氣球打地鼠</strong>'+modes(m=>'<button class="'+m+'" aria-label="氣球打地鼠 '+variants[m]+'" onclick="launch(\''+m+'\')"><span>'+variants[m]+'</span></button>')+'</div>'
 }
@@ -297,8 +347,8 @@ function difficulty(i){
  show('difficulty','<header>'+btn('‹ 返回','home()')+'<strong>'+names[game]+'</strong><span>選一種玩法</span></header><div class="choices">'+modes(m=>{
   const easy=m==='happy';
   const art=volley?'<img alt="" style="left:8%;bottom:0;width:65%;height:96%" src="../mini-games/volleyball/assets/characters/v/v_volleyball_'+(easy?'win':'jump')+'.webp">'+sprite(3,74,easy?44:26,33,easy?20:-20)+'<div class="net" style="left:60%"></div>':sprite(4,49,77,60)+sprite(1,46,44,47)+(easy?sprite(2,77,31,27,18):sprite(7,77,51,36,8))+sprite(6,19,64,23,-12);
-  return btn('<div class="art">'+art+'</div><span>'+variants[m]+'</span><small>'+(volley?(easy?'自動跑跳，亮金圈就點！':'自己跑跳，挑戰流星殺球！'):(easy?'看到什麼，就敲什麼！':'小心陷阱，挑戰高分！'))+'</small>',"launch('"+m+"')",m)
- })+'</div>')
+  return btn('<div class="art">'+art+'</div><span>'+variants[m]+'</span><small>'+(volley?(easy?'蠍子怪 ×1 ・ 亮金圈就點！':'自己跑跳，選對手！'):(easy?'看到什麼，就敲什麼！':'小心陷阱，挑戰高分！'))+'</small>',"launch('"+m+"')",m)
+ })+'</div>'+(volley?btn('🍊 歡樂版 · 挑戰橘子怪 ×1.3',"serveVolley('happy','orange')",'orangeBonus'):''))
 }
 function home(m=mode){
  querySeq++;roundRank=roundNotice=roundPraise=viewMode=null;
@@ -322,7 +372,7 @@ function clearUI(){
  const old=session;epoch++;
  run=null;gamePort?.nextPlayer();gamePort?.dispose();gamePort=null;
  session=player=grant=run=receipt=score=null;reminder=false;guestBest={};
- game=selected=target=-1;hits=miss=0;level='happy';
+ game=selected=target=-1;hits=miss=0;level='happy';opponentId='scorpion';guestRivals={};
  home(live);
  if(old&&!real)api.call('next',{},old.bearer).catch(()=>{})
 }
@@ -393,10 +443,11 @@ async function start(i=game){
  game=i;hits=miss=0;target=-1;score=receipt=run=null;
  if(!guard){history.pushState({play:true},'');guard=true}
  if(ranked(i)){show('busy','')}else busy('準備遊戲中…');
- const body={gameId:ranked(i)?ids[i]:i>=6?'mini/demo':ids[i],...(ranked(i)?{modeId:level,rulesVersion:rule(i,level)}:{}),requestId:uid(),...(i===3?{island:1}:{})};
+ const body={gameId:ranked(i)?ids[i]:i>=6?'mini/demo':ids[i],...(ranked(i)?{modeId:level,rulesVersion:rule(i,level)}:{}),requestId:uid(),...(i===3?{island:1}:{}),...(i===8?{opponentId}:{})};
  try{
   if(!session)session=real&&backend.active()?{}:await request('guest');
   const data=await request(replay?'replay':'start',body);
+  if(i===8&&real&&data.opponentId!==opponentId)fail('BINDING');
   run={...body,...data,id:ids[i],level:ranked(i)?level:'demo',board:ranked(i)?boardKey(level):ids[i]};
   await mount(run)
  }catch(e){if(ticket===epoch)panel('error','遊戲暫時無法開啟'+btn('回首頁','home()'))}
@@ -438,7 +489,7 @@ document.onvisibilitychange=()=>{if(document.hidden)pause()};
 async function finish(points){
  const checkpoint=game===3&&scenario==='checkpoint';
  run.done=true;
- if(!real)run.evidence=api.evidence(run.runId,points,checkpoint?null:run.board,checkpoint?'checkpoint':'complete');
+ if(!real)run.evidence=api.evidence(run.runId,points,checkpoint?null:run.board,checkpoint?'checkpoint':'complete',game===8?{opponentId:run.opponentId,baseScore:run.stats.baseScore}:{});
  score={score:points};await settle()
 }
 async function settle(){
@@ -451,7 +502,10 @@ async function settle(){
  }catch(e){if(t===epoch)retry(e.retryable?'結算中斷，分數還在':'本局未通過驗分 '+safe(e.code||e.message),'settle()')}
 }
 function result(){
- panel('result','<strong>挑戰成功！</strong><em>'+names[game]+(ranked(game)?' · '+variants[run.level]:'')+'　'+score.score+' 分</em><h1>你是第一次來玩嗎？</h1>'+row(btn('第一次玩','identify(true)','primary')+btn('玩過了','identify(false)','on'))+row((real?'':btn('先不保存，看排名','skip(false)'))+btn('先不保存，繼續玩','skip(true)')+btn('其他遊戲','skip(2)'))+(live?changeBtn():''))
+ const details=game===8?'<small>'+rivalLabel(run.opponentId)+'　原始積分 '+(score.baseScore??run.stats?.baseScore??'—')+'</small>':'';
+ const bonus=bonusAllowed()?btn('先不保存，挑戰橘子怪 ×1.3','skip(3)','orangeBonus'):'';
+
+ panel('result','<strong>挑戰成功！</strong><em>'+names[game]+(ranked(game)?' · '+variants[run.level]:'')+'　'+score.score+' 分</em>'+details+'<h1>你是第一次來玩嗎？</h1>'+row(btn('第一次玩','identify(true)','primary')+btn('玩過了','identify(false)','on'))+row((real?'':btn('先不保存，看排名','skip(false)'))+btn('先不保存，繼續玩','skip(true)')+btn('其他遊戲','skip(2)'))+bonus+(live?changeBtn():''))
 }
 function identify(fresh){
  selected=-1;
@@ -494,10 +548,10 @@ async function skip(replay){
  busy('準備中…');
  try{
   await request('skip',{runId:run.runId});
-  if(replay===2)return home();
+  if(replay===2)return home();if(replay===3)return challengeOrange();
   if(replay)return start();
-  const old=guestBest[score.board];guestBest[score.board]=Math.max(old??0,score.score);
-  ranks(score.board?api.preview(guestBest[score.board],scenario,score.board):{state:'unranked'},old)
+  const old=guestBest[score.board];if(old===undefined||score.score>old)guestRivals[score.board]=score.opponentId;guestBest[score.board]=Math.max(old??0,score.score);
+  ranks(score.board?api.preview(guestBest[score.board],scenario,score.board,guestRivals[score.board]):{state:'unranked'},old)
  }catch(e){if(t===epoch)retry('分數仍在本局','result()')}
 }
 async function save(){
@@ -533,7 +587,8 @@ async function readRank(){
  catch(e){if(t===epoch)retry('已保存！排行榜暫時讀不到','readRank()')}
 }
 function rankActions(){
- return row(btn('再玩一次','start()','primary')+btn('換人玩','next()')+btn('選其他遊戲','home()')+btn('探索宇宙','explore()'))
+ const extra=bonusAllowed()?btn('挑戰橘子怪 ×1.3','challengeOrange()','orangeBonus'):game===8&&run.level==='classic'?btn('換對手','chooseRival()'):'';
+ return row(btn('再玩一次','start()','primary')+extra+btn('換人玩','next()')+btn('選其他遊戲','home()')+(extra?'':btn('探索宇宙','explore()')))
 }
 function dualBoard(m,data,progress=false){
  viewMode=m;
@@ -542,7 +597,7 @@ function dualBoard(m,data,progress=false){
  const header='<div class="boardhead"><strong>'+names[game]+'</strong><div class="tabs">'+tabs+'</div><small>排行榜 · '+(real?'隔離測試':'模擬資料')+'</small></div>';
  let main='';
  const title=same?roundPraise:'剛才玩的是'+variants[run.level]+'，再玩一次會回到這個玩法';
- const current='<div>本次 '+variants[run.level].split(' ')[1]+' <b>'+score.score+'</b> 分</div>';
+ const current='<div>本次 '+variants[run.level].split(' ')[1]+(game===8?' · '+rivalLabel(run.opponentId):'')+' <b>'+score.score+'</b> 分</div>';
  const best=data?.me?'<div>'+variants[m].split(' ')[1]+'最高 <b>'+data.me.score+'</b> 分</div>':'';
  const summary='<div class="scores">'+current+best+'</div>';
  if(progress)main='<div class="empty" role="status">正在讀取'+variants[m]+'排行榜…</div>';
@@ -553,10 +608,10 @@ function dualBoard(m,data,progress=false){
   const middle=data.rows.findIndex(x=>x.mine),offset=Math.max(0,Math.min(middle-1,data.rows.length-3))
  const lines=data.rows.slice(offset,offset+3).map(x=>{
    const p=label(x);
-   return '<div class="rank '+(x.mine?'me':'')+'"><b>第 '+x.rank+' 名</b><span>'+face(keys.indexOf(p.baseAvatarKey))+'<i>'+safe(p.displayId)+'</i>'+(x.mine?'（我）':'')+'</span><b>'+x.score+' 分</b></div>'
+   return '<div class="rank '+(x.mine?'me':'')+'"><b>第 '+x.rank+' 名</b><span>'+face(keys.indexOf(p.baseAvatarKey))+'<i>'+safe(p.displayId)+'</i>'+(x.mine?'（我）':'')+'</span><b class="points">'+x.score+' 分'+rivalTag(x.opponentId)+'</b></div>'
   }).join('');
   const gap=data.gap===null?'太厲害了，你是第一名！':data.gap?'再拿 '+data.gap+' 分，就能追上前一名囉！':'和上一名同分，再多拿一點就能超越囉！';
-  const top=(data.top3||data.podium).map((x,i)=>{const p=label(x);return '<div><span>'+['🥇','🥈','🥉'][x.rank-1]+face(keys.indexOf(p.baseAvatarKey))+safe(p.displayId)+'</span><b>'+x.score+' 分</b></div>'}).join('');
+  const top=(data.top3||data.podium).map((x,i)=>{const p=label(x);return '<div><span>'+['🥇','🥈','🥉'][x.rank-1]+face(keys.indexOf(p.baseAvatarKey))+safe(p.displayId)+'</span><b class="points">'+x.score+' 分'+rivalTag(x.opponentId)+'</b></div>'}).join('');
   main='<div class="columns"><div class="near">'+lines+'<div class="gap">'+gap+'</div></div><div class="side"><small>'+variants[m]+' · 前三名</small><div class="podium">'+top+'</div></div></div>'
  }
  show('rank','<section class="dual" data-mode="'+m+'">'+header+'<div class="headline">'+title+'</div>'+summary+main+(same?roundNotice:'')+rankActions()+'</section>')
@@ -589,7 +644,7 @@ function ranks(data,old){
  const middle=data.rows.findIndex(x=>x.mine),offset=Math.max(0,Math.min(middle-1,data.rows.length-3))
  const lines=data.rows.slice(offset,offset+3).map(x=>{
   const p=label(x);
-  return '<div class="rank '+(x.mine?'me':'')+'"><b>第 '+x.rank+' 名</b><span>'+face(keys.indexOf(p.baseAvatarKey))+' '+safe(p.displayId)+(x.mine?'（我）':'')+'</span><b>'+x.score+' 分</b></div>'
+  return '<div class="rank '+(x.mine?'me':'')+'"><b>第 '+x.rank+' 名</b><span>'+face(keys.indexOf(p.baseAvatarKey))+' '+safe(p.displayId)+(x.mine?'（我）':'')+'</span><b class="points">'+x.score+' 分'+rivalTag(x.opponentId)+'</b></div>'
  }).join('');
  const gap=data.gap===null?'太厲害了，你是第一名！':data.gap?'與上一名差 '+data.gap+' 分':'與上一位同分，目前第 '+me.rank+' 名';
  const top='<div class="podium">'+(data.top3||data.podium).map((x,i)=>'<div><b>'+['🥇','🥈','🥉'][x.rank-1]+'</b> '+safe(label(x).displayId)+'　'+x.score+'</div>').join('')+'</div>';
@@ -604,9 +659,9 @@ else registerGame('whack-a-mole',async()=>{throw Error('MG-01 unavailable')});
 registerGame('volleyball',async({current,root,send,modeId})=>{
  const frame=document.createElement('iframe'),origin=location.origin;
  const url=new URL('../mini-games/volleyball/play.html',location.href);
- url.searchParams.set('level',modeId);url.searchParams.set('hosted','1');
+ url.searchParams.set('level',modeId);url.searchParams.set('hosted','1');url.searchParams.set('opponent',current.opponentId);
  frame.title='氣球排球';frame.allow='autoplay';frame.style.cssText='display:block;width:100%;height:100%;border:0';
- const ticket={gameId:current.id,modeId,rulesVersion:rule(8,modeId),runId:current.runId,requestId:current.requestId,
+ const ticket={gameId:current.id,modeId,opponentId:current.opponentId,rulesVersion:rule(8,modeId),runId:current.runId,requestId:current.requestId,
   seed:real?current.seed:crypto.getRandomValues(new Uint32Array(1))[0]};
  let ready=false,closed=false,paused=false,timer,heartbeat,pending=false;
  const post=op=>frame.contentWindow?.postMessage({op,runId:ticket.runId},origin);
@@ -632,7 +687,8 @@ registerGame('volleyball',async({current,root,send,modeId})=>{
   if(d.op==='exit'){send(d);return}
   if(d.op!=='finish'||d.preview!==false||d.practice!==false||d.seed!==ticket.seed||
     d.gameId!==ticket.gameId||d.modeId!==modeId||d.rulesVersion!==ticket.rulesVersion||
-    !Array.isArray(d.points)||!d.completed||!Number.isSafeInteger(d.score)||d.score<0)return;
+    d.opponentId!==ticket.opponentId||!Number.isSafeInteger(d.baseScore)||d.baseScore<0||
+    d.score!==Math.round(d.baseScore*rivals[ticket.opponentId][1])||!Array.isArray(d.points)||!d.completed||!Number.isSafeInteger(d.score)||d.score<0)return;
   dispose();send(d)
  }
  return {
@@ -665,7 +721,7 @@ async function restore(){
  try{
   const status=await request('status',{runId:id})
   if(!status.result){if(backend.hasGrant())player={};return home()}
-  level=status.modeId;game=ids.indexOf(status.gameId);if(!ranked(game))return home()
+  level=status.modeId;game=ids.indexOf(status.gameId);if(game===8)opponentId=status.opponentId;if(!ranked(game))return home()
   run={...status,id:status.gameId,level,done:true};score=status.result
   if(status.state==='claimed'){
    const rank=await request('rank',{runId:id})

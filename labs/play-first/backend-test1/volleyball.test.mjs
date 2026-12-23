@@ -4,10 +4,10 @@ import {serve} from './server.mjs'
 import {post,startBody,profile} from './fixture.mjs'
 import {settlementVolley} from './adapter.mjs'
 
-const key=(modeId='happy')=>({gameId:'volleyball',modeId,rulesVersion:'volleyball-'+modeId+'-test6'})
-const begin=mode=>({...key(mode),requestId:crypto.randomUUID()})
+const key=(modeId='happy')=>({gameId:'volleyball',modeId,rulesVersion:'volleyball-'+modeId+'-test7'})
+const begin=(mode,opponentId='scorpion')=>({...key(mode),opponentId,requestId:crypto.randomUUID()})
 const pt=(winner='left',returns=0,perfect=0)=>({winner,returns,perfect})
-const result=(r,score,points)=>settlementVolley(r,{...r,score,points,completed:true,practice:false,preview:false})
+const result=(r,score,points)=>settlementVolley(r,{...r,baseScore:score,score,points,completed:true,practice:false,preview:false})
 async function session(t){
   let clock=0
   const app=await serve(':memory:',{now:()=>clock})
@@ -71,5 +71,43 @@ test('MG02 classic full nine points, loss and competition ranking',async t=>{
     const ranks=await call('rank',cred)
     assert.equal(ranks.me.rank,i===3?3:1)
     assert.equal(ranks.gap,i===3?180:null)
+  }
+})
+
+test('Test7 opponent bound at start, no king on happy, no retired or unknown rules',async t=>{
+  const {guest}=await session(t),call=await guest()
+  for(const opponentId of ['orange_king','unknown','',null,123]){
+    await assert.rejects(call('start',begin('happy',opponentId)),/OPPONENT/)
+  }
+  await assert.rejects(call('start',{...key(),requestId:'a'}),/OPPONENT/)
+  await assert.rejects(call('start',{...begin(),rulesVersion:'volleyball-happy-test6'}),/RULES/)
+  const req=begin('happy','orange'),r=await call('start',req)
+  assert.equal(r.opponentId,'orange')
+  await assert.rejects(call('start',{...req,opponentId:'scorpion'}),/CONFLICT/)
+  assert.equal((await call('status',{runId:r.runId})).opponentId,'orange')
+  const b={...result(r,265,[pt('left',1,1),pt(),pt()]),score:345}
+  assert.throws(()=>settlementVolley(r,{...b,opponentId:'scorpion'}),/BINDING/)
+  for(const patch of [{opponentId:'orange_king'},{opponentId:undefined},{baseScore:266},{score:344},{multiplier:1.6}]){
+    await assert.rejects(call('finish',{...b,...patch}),/BINDING|MISMATCH/)
+  }
+  const good=await call('finish',b)
+  assert.deepEqual([good.baseScore,good.score,good.opponentId,good.multiplier],[265,345,'orange',1.3])
+})
+
+test('Test7 one board per mode includes opponent of best and most recent separately',async t=>{
+  const {guest}=await session(t),call=await guest()
+  let grant
+  for(const [mode,id,n,score] of [['happy','orange',3,325],['happy','scorpion',3,250],['classic','orange_king',5,560],['classic','orange',5,455],['classic','scorpion',5,350]]){
+    const r=await call('start',begin(mode,id))
+    const out=await call('finish',{...result(r,n*50+100,Array.from({length:n},()=>pt())),score})
+    assert.equal(out.score,score)
+    const runId=r.runId
+    grant??=(await call('create',{runId,...profile(21)})).grant
+    await call('claim',{grant,runId})
+    const board=await call('board',{grant,...key(mode)})
+    const best=mode==='classic'?'orange_king':'orange'
+    assert.equal(board.lastPlay.opponentId,id)
+    assert.equal(board.total,1)
+    for(const row of [board.me,board.top3[0],board.rows[0]])assert.equal(row.opponentId,best)
   }
 })

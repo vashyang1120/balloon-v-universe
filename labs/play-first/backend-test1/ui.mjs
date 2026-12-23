@@ -20,7 +20,7 @@ export function mount(path){
     try{
       const route=url.pathname.startsWith(prefix)&&volleyball?prefix:'/play-first/'
       if(!url.pathname.startsWith(route))return miss()
-      const root=route===prefix?volleyball:uiRoot
+      const root=route===prefix?realpathSync(volleyball):uiRoot
       const rel=decodeURIComponent(url.pathname.slice(route.length))+(url.pathname.endsWith('/')?'index.html':'')
       if(rel.split(/[\\/]/).some(s=>!s||s.startsWith('.')))return miss()
       const file=realpathSync(resolve(root,rel)),type=types.get(extname(file))

@@ -62,7 +62,12 @@ export function simulate(mode,seed,inputs){
   return {score:game.scoring.score,duration:30,completed:true,hitCount,missCount,combo}
 }
 // The test board verifies rally arithmetic, not an authoritative physics replay.
+export function volleyFactor(mode,id){
+  check(id==='scorpion'||id==='orange'||(id==='orange_king'&&mode==='classic'),'OPPONENT')
+  return id==='scorpion'?10:id==='orange'?13:16
+}
 function verifyVolley(run,b){
+  check(run.opponentId===b.opponentId,'BINDING')
   check(b.modeId===run.mode&&b.gameId===run.game&&b.rulesVersion===run.version&&b.seed===run.seed,'BINDING')
   check(b.practice===false&&b.preview===false&&!b.mock,'EXHIBITION')
   const target=run.mode==='happy'?3:5
@@ -76,8 +81,11 @@ function verifyVolley(run,b){
   }
   check(Math.max(left,right)===target)
   if(left===target)score+=100
-  check(score===b.score,'MISMATCH')
-  return {score,completed:true,left,right,target,verification:'rally-ledger'}
+  const baseScore=score
+  const tenths=volleyFactor(run.mode,run.opponentId)
+  score=Math.round(baseScore*tenths/10)
+  check(b.baseScore===baseScore&&score===b.score&&(!('multiplier' in b)||b.multiplier===tenths/10),'MISMATCH')
+  return {score,baseScore,multiplier:tenths/10,completed:true,left,right,target,verification:'rally-ledger'}
 }
 export function verify(run,b,now){
   if(run.game==='volleyball')return verifyVolley(run,b)

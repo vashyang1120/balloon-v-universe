@@ -1,7 +1,7 @@
 import {DatabaseSync} from 'node:sqlite'
 import {randomBytes,randomUUID,randomInt,createHash,createHmac} from 'node:crypto'
 import {scope,migrate,ranking} from './boards.mjs'
-import {check,verify} from './verify.mjs'
+import {check,verify,volleyFactor} from './verify.mjs'
 const secret=()=>randomBytes(32).toString('base64url')
 const hash=s=>createHash('sha256').update(s).digest('hex')
 const canonical=v=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?
@@ -65,22 +65,27 @@ export function openStore(file,{now=Date.now,idle=120000,pending=1800000,lease=2
     if(['start','replay'].includes(op)){
       const {gameId,modeId,rulesVersion,requestId}=b
       const key=scope(b)
+      if(gameId==='volleyball'){
+        volleyFactor(modeId,b.opponentId)
+        key.opponentId=b.opponentId
+      }
       check(!('seed' in b)&&!('runId' in b),'BINDING')
       check(typeof requestId==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(requestId),'KEY')
       let r=one('SELECT * FROM runs WHERE gid=? AND req=?',gid,requestId)
       if(!r){
         const id=randomUUID()
-        exec("INSERT INTO runs VALUES(?,?,?,?,?,?,?,?,'playing',?,NULL,NULL)",
-          id,gid,requestId,gameId,modeId,rulesVersion,randomInt(100000,1000000),t,g.expires)
+        exec("INSERT INTO runs VALUES(?,?,?,?,?,?,?,?,'playing',?,NULL,NULL,?)",
+          id,gid,requestId,gameId,modeId,rulesVersion,randomInt(100000,1000000),t,g.expires,key.opponentId??null)
         r=one('SELECT * FROM runs WHERE id=?',id)
       }
-      check(r.game===gameId&&r.mode===modeId&&r.version===rulesVersion,'CONFLICT')
+      check(r.game===gameId&&r.mode===modeId&&r.version===rulesVersion&&r.opponentId===(key.opponentId??null),'CONFLICT')
       return {...key,runId:r.id,seed:r.seed,state:r.state,startedAt:r.started}
     }
     check(typeof b.runId==='string','RUN')
     const r=one('SELECT * FROM runs WHERE gid=? AND id=?',gid,b.runId)
     check(r,'RUN')
     const key=scope({gameId:r.game,modeId:r.mode,rulesVersion:r.version})
+    if(r.game==='volleyball')key.opponentId=r.opponentId
     check(!('mode' in b)&&!('board' in b),'BINDING')
     for(const [field,val] of Object.entries({...key,seed:r.seed}))
       check(!(field in b)||b[field]===val,'BINDING')
@@ -125,8 +130,8 @@ export function openStore(file,{now=Date.now,idle=120000,pending=1800000,lease=2
     auth()
     if(op==='claim'&&r.state==='pending'){
       const prev=one('SELECT MAX(score) best FROM scores WHERE game=? AND mode=? AND boardId=? AND pid=?',...board,g.pid).best
-      exec('INSERT INTO scores(run,pid,game,mode,boardId,version,score,first,improved,completedAt) VALUES(?,?,?,?,?,?,?,?,?,?)',
-        r.id,g.pid,...board,r.version,result.score,Number(prev===null),Number(prev!==null&&result.score>prev),result.completedAt??null)
+      exec('INSERT INTO scores(run,pid,game,mode,boardId,version,score,first,improved,completedAt,opponentId) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+        r.id,g.pid,...board,r.version,result.score,Number(prev===null),Number(prev!==null&&result.score>prev),result.completedAt??null,r.opponentId)
       exec("UPDATE runs SET state='claimed',deadline=? WHERE id=?",g.expires,r.id)
     }
     const rec=one('SELECT * FROM scores WHERE run=? AND pid=?',r.id,g.pid)
