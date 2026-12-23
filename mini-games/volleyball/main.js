@@ -419,54 +419,137 @@ const params = new URLSearchParams(location.search);
 const little=params.get('level')==='happy';
 if(little) CONFIG.TARGET_SCORE=3;
 let pointsMG=0, perfectMG=false, perfectFX=0, returnsMG=0, bonusMG=0;
-// Happy mode uses a gravity arc with a known receiving point on each side.
-let targetMG=0,armedMG=false,missMG=false;
+// Assisted rallies. Each defender needs to reach the actual ball.
+let cutMG=null,usedMG=false,boostMG=false,boomMG=0;
+const windowMG=t=>t>=.65&&t<=1.48;
+function specialMG(dt){
+ boomMG=Math.max(0,boomMG-dt);
+ if(!little||game.state!==STATE.RALLY)return false;
+ if(!cutMG&&!usedMG&&armedMG&&game.rallyReturns>=1&&player.y<460&&player.vy<0){
+   usedMG=true;cutMG={t:0,ready:!playerCtrl.hit};sfx('ball_bounce',.65);
+ }
+ if(!cutMG)return false;
+ const q=cutMG;q.t+=dt;
+ if(!playerCtrl.hit)q.ready=true;
+ if(q.ready&&playerCtrl.hit){
+   q.ready=false;
+   if(windowMG(q.t)){boostMG=true;cutMG=null;return false}
+ }
+ if(q.t>=1.58)cutMG=null;
+ return true;
+}
+function cutArtMG(){
+ const g=ctx;
+ if(boomMG>0){
+   g.save();g.globalAlpha=Math.min(1,boomMG*4);
+   const k=1-boomMG/.68;
+   g.translate(shot.x0,shot.y0);g.strokeStyle='#fff599';g.lineWidth=7;
+   for(let i=0;i<16;i++){g.rotate(Math.PI/8);g.beginPath();g.moveTo(50+90*k,0);g.lineTo(65+140*k,0);g.stroke()}
+   g.restore();
+ }
+ if(!cutMG)return;
+ const t=cutMG.t,go=windowMG(t),enter=1-Math.pow(1-Math.min(1,t/.19),3);
+ g.save();g.fillStyle='rgba(16,9,54,.54)';g.fillRect(0,0,1280,720);
+ g.translate(-1280*(1-enter),0);
+ const grad=g.createLinearGradient(0,0,1250,250);
+ ['#ff5471','#bb3178','#5222ac','#1a145c'].forEach((v,i)=>grad.addColorStop(i/3,v));
+ g.beginPath();g.moveTo(-10,207);g.lineTo(1290,109);g.lineTo(1290,514);g.lineTo(-10,611);g.closePath();
+ g.fillStyle=grad;g.fill();g.strokeStyle='#ffe86a';g.lineWidth=12;g.stroke();g.clip();
+ for(let i=0;i<42;i++){
+  const x=(i*339+t*950)%1650-360,y=145+(i*71)%470;
+  g.fillStyle=i%3?'#ffffff22':'#ffda5e44';g.beginPath();g.moveTo(x,y);g.lineTo(x+300,y-39);g.lineTo(x,y+3+i%8);g.fill()
+ }
+ const v=sprites.chars.v?.images.jump;
+ if(v)g.drawImage(v,-140+enter*24,164,790,790);
+ g.textAlign='center';g.lineJoin='round';
+ function label(s,x,y,size,col){g.font='900 '+size+'px sans-serif';g.lineWidth=10;g.strokeStyle='#28104f';g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y)}
+ g.save();g.translate(667,340);g.rotate(-.076);label('小V 必殺技',0,-64,39,'white');label('流星殺球',0,24,83,'#fff07d');label(go?'點一下！':'等金圈亮起',0,100,51,'white');g.restore();
+ g.translate(1070,337);
+ for(const r of [99,go?104+6*Math.sin(t*16):100+85*Math.max(0,1-t/.65)]){
+  g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.strokeStyle=go?'#ffed40':'#fffb';g.lineWidth=go?11:5;g.shadowBlur=go?23:0;g.shadowColor='#ffb400';g.stroke()
+ }
+ if(sprites.ball.img)g.drawImage(sprites.ball.img,-80,-80,160,160);
+ g.restore()
+}
+
+let armedMG=false,shot=null,smashFX=0;
 function hintMG(){
  if(!little)return false;
  if(game.state===STATE.SERVE_READY)return game.server==='left';
- return game.state===STATE.RALLY && ball.vx<0 && ball.x<NET_LEFT-BR &&
-   ball.vy>0 && ball.y<536 && !armedMG;
+ return game.state===STATE.RALLY&&ball.vx<0&&ball.x<NET_LEFT-BR&&ball.y<536&&!armedMG;
 }
 function assistMG(){
  playerCtrl.left=playerCtrl.right=playerCtrl.jump=false;
  if(game.state!==STATE.RALLY)return;
  if(playerCtrl.hit&&!player.prevHit&&hintMG()){
-   armedMG=true;perfectMG=ball.y>=305&&ball.y<=455;
+   armedMG=true;perfectMG=shot.t/shot.duration<.72;
  }
- const x=ball.vx<0?targetMG:275;
+ const f=shot.t/shot.duration;
+ const x=ball.vx<0?shot.x0+(shot.x1-shot.x0)*Math.max(.81,f):275;
  playerCtrl.left=x<player.x-8;playerCtrl.right=x>player.x+8;
- playerCtrl.jump=armedMG&&player.onGround&&ball.y>275&&ball.y<370;
+ playerCtrl.jump=armedMG&&player.onGround&&f>=.63&&f<.81;
 }
 function arcMG(side,serve){
- const left=side==='left';
+ const left=side==='left',c=left?player:cpu;
+ const jump=!serve&&!c.onGround&&c.y<495;
+ const power=jump&&left&&perfectMG;
+ const pace=Math.min(1,game.rallyReturns*.28);
+ let x1,duration,h;
+ if(!left){
+   // Leave the whole descending half playable, including on a jumping counter.
+   x1=125+Math.random()*220;duration=(jump?1.98:2.22)-.24*pace;h=jump?235:295;
+ }else if(serve){
+   x1=935+Math.random()*130;duration=1.85;h=284;
+ }else{
+   // Aim into open space. A well-timed hit has more angle and pace.
+   const reach=(power?135:jump?105:86)+pace*78+Math.random()*45;
+   x1=cpu.x<970?Math.min(1200,970+reach):Math.max(770,970-reach);
+   duration=(power?1.01:jump?1.16:1.36)-pace*.48;
+   h=jump?145:252;
+ }
+ const meteor=left&&boostMG;
+ if(meteor){
+   x1=cpu.x<970?1200:770;duration=.52;h=126;
+   boomMG=.68;boostMG=false;perfectMG=true;
+ }
+ const y1=left&&!serve?425:490;
+ // Guarantee full ball clearance across both edges, even on a late dig.
+ for(const x of [NET_LEFT-BR-5,NET_RIGHT+BR+5]){
+   const u=(x-ball.x)/(x1-ball.x);
+   if(u>0&&u<1)h=Math.max(h,(ball.y+(y1-ball.y)*u-(NET_TOP-BR-22))/(4*u*(1-u)));
+ }
+ shot={meteor,t:0,duration,x0:ball.x,x1,y0:ball.y,y1,h,serve,jump,
+    reaction:serve?0:.11+Math.random()*.13,trail:[]};
  armedMG=false;
- // Defend the serve and first return. After two successful returns allow a miss.
- missMG=left&&!serve&&(game.rallyReturns>=2 || (game.rallyReturns===1&&Math.random()<.55));
- targetMG=left?905+Math.random()*180:175+Math.random()*225;
- const duration=1.55;
- const vx=(targetMG-ball.x)/duration;
- const vy=(437-ball.y)/duration-CONFIG.BALL_GRAVITY*duration/2;
+ const vx=(x1-ball.x)/duration,vy=(y1-ball.y-4*h)/duration;
  if(serve){serveBall(side,vx,vy);return}
- const c=left?player:cpu;
  ball.vx=vx;ball.vy=vy;
  c.hitFlash=.18;c.hitUsed=true;c.poseDir=left?1:-1;c.lookDir=c.poseDir;
- c.poseTimer=CHARACTER_VISUAL_CONFIG.DIVE_POSE_TIME;
- sfx('ball_hit');markTouch(c);game.ballEventId++;
+ c.poseTimer=jump?.24:CHARACTER_VISUAL_CONFIG.DIVE_POSE_TIME;
+ if(jump&&left)smashFX=.42;
+ sfx('ball_hit');if(jump)sfx('ball_bounce',.48,.035);
+ markTouch(c);game.ballEventId++;
 }
 function assistedStep(dt){
- const prev=ball.x;
- ball.x+=ball.vx*dt;ball.y+=(ball.vy+.5*CONFIG.BALL_GRAVITY*dt)*dt;
- ball.vy+=CONFIG.BALL_GRAVITY*dt;ball.spin+=ball.vx*dt*.02;
- countReturn(prev);
+ const prev=ball.x,q=shot;
+ if(q.jump){q.trail.push([ball.x,ball.y]);if(q.trail.length>(q.meteor?14:8))q.trail.shift()}
+ q.t+=dt;const f=q.t/q.duration;
+ ball.x=q.x0+(q.x1-q.x0)*f;
+ ball.y=q.y0+(q.y1-q.y0)*f-4*q.h*f*(1-f);
+ ball.vy=(q.y1-q.y0+4*q.h*(2*f-1))/q.duration;
+ ball.spin+=ball.vx*dt*.02;countReturn(prev);
  if(ball.vy>0){
-   if(ball.vx<0&&armedMG&&ball.y>=Math.min(437,player.y-player.r-BR))arcMG('left',false);
-   else if(ball.vx>0&&!missMG&&ball.y>=437)arcMG('right',false);
+   if(ball.vx<0&&armedMG&&ball.y>=player.y-player.r-BR)arcMG('left',false);
+   else if(ball.vx>0){
+     const dx=ball.x-cpu.x,dy=ball.y-cpu.y;
+     if(Math.hypot(dx,dy)<cpu.r+BR+20)arcMG('right',false);
+   }
  }
  if(ball.y+BR>=CONFIG.GROUND_Y){ball.y=CONFIG.GROUND_Y-BR;return true}
  return false;
 }
 window.mgScore=()=>pointsMG;
-window.mgState=()=>({state:game.state,left:game.score.left,right:game.score.right,target:CONFIG.TARGET_SCORE,
+window.mgState=()=>({special:cutMG?(windowMG(cutMG.t)?"tap":"wait"):null,meteor:!!shot?.meteor,state:game.state,left:game.score.left,right:game.score.right,target:CONFIG.TARGET_SCORE,
   mode:little?'happy':'classic',server:game.server,score:pointsMG,ready:matchAssetsReady,
   ball:{x:ball.x,y:ball.y,vx:ball.vx,vy:ball.vy},player:{x:player.x,y:player.y},
   cue:hintMG(),canHit:game.state===STATE.RALLY&&(little?hintMG():inHitRange(player)),returns:returnsMG,bonus:bonusMG});
@@ -620,7 +703,7 @@ function placeBallForServe() {
 }
 
 function startServe() {
-  armedMG=missMG=false;
+  cutMG=null;usedMG=boostMG=false;boomMG=0;armedMG=false;shot=null;smashFX=0;
   perfectMG=false;perfectFX=0;bonusMG=0;
   resetCharacter(player);
   resetCharacter(cpu);
@@ -725,7 +808,7 @@ function updateCharacter(c, dt, canMove, allowActiveHit) {
 
   // 水平：直接設定速度 → 反應快、放開立即停
   const dir = canMove ? (ctrl.right ? 1 : 0) - (ctrl.left ? 1 : 0) : 0;
-  c.vx = dir * CONFIG.CHAR_MOVE_SPEED * (little?(c===cpu?.62:1.22):1);
+  c.vx = dir * CONFIG.CHAR_MOVE_SPEED * (little?(c===cpu?Math.max(.31,.66-.064*game.rallyReturns):1.22):1);
   // 純視覺：移動時面向移動方向；停下一小段時間後轉回面向球網（看著對手）
   if (dir !== 0) { c.lookDir = dir; c.lookHold = CHARACTER_VISUAL_CONFIG.TURN_BACK_DELAY; }
   else if ((c.lookHold -= dt) <= 0) c.lookDir = c.facing;
@@ -1151,8 +1234,18 @@ function hardBallDelay() {
 function updateAI(dt) {
   if(little&&game.state===STATE.RALLY){
     cpuCtrl.jump=cpuCtrl.hit=false;
-    const dest=ball.vx<0?1020:missMG?(targetMG>995?795:1170):targetMG;
-    cpuCtrl.left=cpu.x>dest+8;cpuCtrl.right=cpu.x<dest-8;return;
+    const forward=ball.vx>0;
+    const dest=forward?shot.x1:970;
+    const moving=!forward||shot.t>=shot.reaction;
+    cpuCtrl.left=moving&&cpu.x>dest+6;cpuCtrl.right=moving&&cpu.x<dest-6;
+    if(forward){
+      const f=shot.t/shot.duration;
+      if(shot.serve&&cpu.onGround&&f>.63&&f<.67)cpuCtrl.jump=true;
+      if(!shot.serve&&f>.81&&Math.abs(ball.x-cpu.x)>65){
+        cpu.poseDir=Math.sign(dest-cpu.x)||-1;cpu.poseTimer=.17;
+      }
+    }
+    return;
   }
   const A = CONFIG.AI;
   const c = cpu;
@@ -1237,7 +1330,8 @@ function steerTo(x) {
 function fixedUpdate(dt) {
   game.ticks++;
   mergePlayerInput();
-  perfectFX=Math.max(0,perfectFX-dt);if(little)assistMG();
+  if(specialMG(dt))return;
+  smashFX=Math.max(0,smashFX-dt);perfectFX=Math.max(0,perfectFX-dt);if(little)assistMG();
 
   switch (game.state) {
     case STATE.SERVE_READY: {
@@ -1253,7 +1347,7 @@ function fixedUpdate(dt) {
       updateAI(dt);
       updateCharacter(player, dt, true, true);
       updateCharacter(cpu, dt, true, true);
-      if (little?assistedStep(dt*.65):stepBall(dt)) scorePoint(ball.x < CONFIG.NET_X ? 'right' : 'left');
+      if (little?assistedStep(dt):stepBall(dt)) scorePoint(ball.x < CONFIG.NET_X ? 'right' : 'left');
       break;
     }
     case STATE.POINT_SCORED: {
@@ -1901,6 +1995,13 @@ function drawChar(c) {
 }
 
 function drawBall() {
+  if(little&&shot?.jump&&game.state===STATE.RALLY){
+    ctx.save();ctx.lineCap="round";
+    shot.trail.forEach(([x,y],i)=>{
+      ctx.globalAlpha=.055*(i+1);ctx.fillStyle=shot.meteor?(i%2?"#ff7318":"#ffe42e"):ball.vx>0?"#fff794":"#e3fcff";
+      ctx.beginPath();ctx.arc(x,y,BR*(i+1)/10,0,Math.PI*2);ctx.fill()
+    });ctx.restore();
+  }
 
   if(hintMG()){
     ctx.save();ctx.beginPath();ctx.arc(ball.x,ball.y,BR+20+4*Math.sin(game.ticks*.19),0,Math.PI*2);
@@ -1936,7 +2037,7 @@ function drawBall() {
 
 function drawHUD() {
   ctx.save();ctx.font='bold 21px sans-serif';ctx.textAlign='center';ctx.fillStyle='#44296e';ctx.fillText((little?'歡樂':'經典')+'版 · '+pointsMG+' 積分',640,132);ctx.restore();
-  if(perfectFX>0)bannerText('★ 完美回擊 +15',180,'#be7600',36);
+  if(boomMG>0)bannerText("★ 流星殺球！",180,"#ab2800",46);else if(smashFX>0)bannerText('跳躍殺球！',185,'#ad3d00',38);else if(perfectFX>0)bannerText('★ 完美回擊 +15',180,'#be7600',36);
   const W = CONFIG.WORLD_W;
   const oppName = AI_PROFILES[game.opponent].name;
   ctx.fillStyle = 'rgba(58,36,112,.86)';
@@ -2070,6 +2171,7 @@ function render() {
   drawChar(cpu);
   drawBall();
   if (game.state !== STATE.TITLE) drawHUD();
+  if(little&&game.state===STATE.RALLY)cutArtMG();
   if (debugOn) drawDebug();
 }
 
