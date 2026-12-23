@@ -1,3 +1,4 @@
+import {mount} from './ui.mjs'
 import http from 'node:http'
 import {readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
@@ -5,6 +6,7 @@ import {fileURLToPath} from 'node:url'
 import {openStore} from './store.mjs'
 import {check} from './verify.mjs'
 export async function serve(file,opts={}){
+  const ui=opts.uiRoot?mount(opts.uiRoot):null
   const store=openStore(file,opts)
   const timer=setInterval(()=>store.clean(),30000)
   const server=http.createServer(async(req,res)=>{
@@ -14,6 +16,7 @@ export async function serve(file,opts={}){
     try{
       const host='127.0.0.1:'+server.address().port
       check(req.headers.host===host&&(!req.headers.origin||req.headers.origin==='http://'+host),'ORIGIN')
+      if(ui&&req.method==='GET'&&!['/adapter.mjs','/away'].includes(req.url))return ui(req,res)
       if(req.method==='GET'&&['/','/adapter.mjs','/away'].includes(req.url)){
         const js=req.url==='/adapter.mjs'
         res.setHeader('Content-Type',js?'text/javascript':'text/html;charset=utf-8')

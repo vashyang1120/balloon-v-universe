@@ -12,7 +12,7 @@ test('Browser: offline mid-game, reload, two tabs, delayed response, next and ba
   let time=Date.now()
   const app=await serve(join(dir,'test.sqlite'),{now:()=>time})
   t.after(async()=>{await app.close();rmSync(dir,{recursive:true,force:true})})
-  const browser=await chromium.launch({channel:process.env.PF_BROWSER||'chrome',headless:true,ignoreDefaultArgs:['--disable-back-forward-cache']})
+  const browser=await chromium.launch({...(process.env.PF_CHROMIUM?{executablePath:process.env.PF_CHROMIUM}:{channel:process.env.PF_BROWSER||'chrome'}),headless:true,ignoreDefaultArgs:['--disable-back-forward-cache']})
   t.after(()=>browser.close())
   const ctx=await browser.newContext()
   const page=await ctx.newPage()

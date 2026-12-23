@@ -87,7 +87,7 @@ export function playFirst({onClear=()=>{},onState=()=>{},transport=fetch}={}){
   window.addEventListener('pageshow',sync)
   window.addEventListener('pagehide',hide)
   if(check())save()
-  return {call,nextPlayer,current:()=>check()?s.runId:null,
+  return {call,nextPlayer,active:check,hasGrant:()=>check()&&!!s.grant,pairId:()=>check()?s.pairId:null,current:()=>check()?s.runId:null,
     dispose(){clearTimeout(timer);generation++;window.removeEventListener('storage',sync)
       window.removeEventListener('pageshow',sync);window.removeEventListener('pagehide',hide)}}
 }
@@ -105,4 +105,13 @@ export function settlement(r,d){
       (d.boardId!==undefined&&d.boardId!==boardId))throw error('BINDING')
   const {score,duration,hitCount,missCount,combo,completed,localEvidence}=d
   return {runId,gameId,modeId,rulesVersion,boardId,score,duration,hitCount,missCount,combo,completed,localEvidence}
+}
+
+// D Test 3 labels even server-ticketed events mock:true. Never re-label an
+// old round. Start response is captured by the host before the game starts.
+export function settlementFromTicket(r,d){
+  if(!r?.runId||!Number.isInteger(r.seed)||d?.op!=='finish'||d.ticketed===false||
+     d.trusted!==false||d.completed!==true||r.seed!==d.seed||
+     !Array.isArray(d.localEvidence?.inputs)||d.localEvidence.inputs.length>900)throw error('BINDING')
+  return settlement(r,{...d,mock:false})
 }
