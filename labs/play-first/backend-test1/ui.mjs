@@ -1,4 +1,4 @@
-import {readFileSync,realpathSync,statSync} from 'node:fs'
+import {existsSync,readFileSync,realpathSync,statSync} from 'node:fs'
 import {extname,resolve,sep} from 'node:path'
 const types=new Map(Object.entries({
   '.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'text/javascript',
@@ -6,8 +6,10 @@ const types=new Map(Object.entries({
   '.mp3':'audio/mpeg','.woff2':'font/woff2','.json':'application/json','.jpg':'image/jpeg'
 }))
 export function mount(path){
-  const root=realpathSync(path)
-  if(!statSync(resolve(root,'index.html')).isFile())throw Error('No play-first/index.html')
+  const uiRoot=realpathSync(path)
+  const volleyball=[resolve(uiRoot,'../mini-games/volleyball'),resolve(uiRoot,'../../V/volleyball')].find(dir=>existsSync(resolve(dir,'play.html')))
+  const prefix='/mini-games/volleyball/'
+  if(!statSync(resolve(uiRoot,'index.html')).isFile())throw Error('No play-first/index.html')
   return (req,res)=>{
     const miss=()=>{res.statusCode=404;res.end('Not found')}
     const url=new URL(req.url,'http://127.0.0.1')
@@ -16,8 +18,10 @@ export function mount(path){
       return res.end()
     }
     try{
-      if(!url.pathname.startsWith('/play-first/'))return miss()
-      const rel=decodeURIComponent(url.pathname.slice('/play-first/'.length))+(url.pathname.endsWith('/')?'index.html':'')
+      const route=url.pathname.startsWith(prefix)&&volleyball?prefix:'/play-first/'
+      if(!url.pathname.startsWith(route))return miss()
+      const root=route===prefix?volleyball:uiRoot
+      const rel=decodeURIComponent(url.pathname.slice(route.length))+(url.pathname.endsWith('/')?'index.html':'')
       if(rel.split(/[\\/]/).some(s=>!s||s.startsWith('.')))return miss()
       const file=realpathSync(resolve(root,rel)),type=types.get(extname(file))
       if(!type||!file.startsWith(root+sep)||!statSync(file).isFile())return miss()

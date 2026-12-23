@@ -7,7 +7,7 @@ const productionApi = "https://balloon-v-universe-api.vashyang1120.workers.dev";
 const productionHub = "https://vashyang1120.github.io/balloon-v-universe/";
 const productionAdventure = "https://vashyang1120.github.io/balloon-v-rush/";
 const games = ["universe/tetris", "universe/rhythm", "universe/quiz", "rpg-continent1-universe"];
-const hubFiles = ["play-first/index.html", "play-first/mg01", "index.html", "assets", "audio.js", "dialogue.js", "identity.js", "lobby-launch.js",
+const hubFiles = ["play-first/index.html", "play-first/mg01", "mini-games/volleyball", "index.html", "assets", "audio.js", "dialogue.js", "identity.js", "lobby-launch.js",
   "main.js", "onboarding.js", "player-store.js", "rpg-actor.js", "rpg-text.js", "style.css", "zones.js",
   "universe/shared", ...games.slice(0, 3)];
 const rushFiles = ["rpg-continent1-universe", "minigames",

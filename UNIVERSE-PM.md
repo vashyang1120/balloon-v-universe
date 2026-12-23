@@ -32,3 +32,9 @@
 - 工程 D 經典版集氣、主動預約、縮圈與流星殺球，以及美術 C 小V專屬立繪通過。基準 dev/mg02-volleyball-test5 @ 2cf6fd2aa03eeef47d94f8e73aefbf3f1903fca0。
 - [驗收版](https://cf54be04.balloon-v-universe-staging.pages.dev/mini-games/volleyball/play?level=classic) 保留五分制，歡樂版維持原設定。練習和展示模式不得計入排名。
 - 下一步由 B 接入快速遊玩選單、A 接入雙難度分榜。此次只記錄驗收，未合併或正式發布。
+
+## Integration Test 2 · MG02 Test 6
+整合基準 27df234、2cf6fd2。僅供獨立測試，待製作人驗收。
+- A 雙模式隔離榜核對逐球帳，未進行物理重演。僅在本機測試 API，禁止視為正式可用的排名。
+- B /play-first/?mock=1 先選遊戲與難度，再完成遊戲及模擬分榜。使用虛構暱稱。練習與預覽不送榜。
+- C 專屬蠍子怪透明立繪。D 經典版毒蠍突襲、縮圈防禦及救球。直接測試 /mini-games/volleyball/play?level=classic&practice=defense。

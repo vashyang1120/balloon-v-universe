@@ -32,6 +32,7 @@ export function openStore(file,{now=Date.now,idle=120000,pending=1800000,lease=2
   }
   function dispatch(op,b,token,t){
     check(b&&typeof b==='object'&&!Array.isArray(b)&&!('playerId' in b),'BAD_BODY')
+    if(b.practice||b.preview||(b.mock&&op!=='finish'))check(!['start','replay','finish','claim'].includes(op),'EXHIBITION')
     if(op==='guest'){
       const bearer=secret(),expiresAt=t+lease
       exec('INSERT INTO guests VALUES(?,?,?,NULL)',hash(bearer),expiresAt,t+idle)
@@ -73,7 +74,7 @@ export function openStore(file,{now=Date.now,idle=120000,pending=1800000,lease=2
           id,gid,requestId,gameId,modeId,rulesVersion,randomInt(100000,1000000),t,g.expires)
         r=one('SELECT * FROM runs WHERE id=?',id)
       }
-      check(r.mode===modeId&&r.version===rulesVersion,'CONFLICT')
+      check(r.game===gameId&&r.mode===modeId&&r.version===rulesVersion,'CONFLICT')
       return {...key,runId:r.id,seed:r.seed,state:r.state,startedAt:r.started}
     }
     check(typeof b.runId==='string','RUN')
@@ -84,6 +85,10 @@ export function openStore(file,{now=Date.now,idle=120000,pending=1800000,lease=2
     for(const [field,val] of Object.entries({...key,seed:r.seed}))
       check(!(field in b)||b[field]===val,'BINDING')
     const board=[r.game,r.mode,key.boardId],result=JSON.parse(r.result)
+    if(op==='keepAlive'){
+      check(r.game==='volleyball'&&r.state==='playing','STATE')
+      return {state:r.state,runId:r.id}
+    }
     if(op==='status')return {...key,runId:r.id,seed:r.seed,state:r.state,result,expiresAt:r.deadline}
     if(op==='finish'){
       const digest=hash(canonical(b))

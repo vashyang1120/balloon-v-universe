@@ -74,3 +74,11 @@ localEvidence={seed,inputs}。inputs 最多 900 筆，依非遞減遊戲秒 0≤
 - STALE 丟棄延遲回應。REVOKED、GRANT、LOCKED、RUN 不可跨輪接手。RUN 同時涵蓋逾時、無此局及非本人。RESET_PENDING 先重試 nextPlayer，ACTIVE 避免重建訪客。
 - PROFILE、TAKEN、PAIR、PROOF_REQUIRED 請改名或重新取得證明，可不保存。不得以公開榜資料代替證明。
 - RULES、KEY、INVALID、BINDING、MISMATCH、CONFLICT、STATE、BAD_BODY、REQUEST、JSON、SIZE、ORIGIN、OP 應檢查版本、格式與流程，禁止自動改分重送。CONFIG 為啟動參數錯誤。
+
+## MG-02 Test 6 增補（僅本機隔離測試）
+
+沿用 guest、start/replay、finish、claim、rank、board 與換人機制。gameId 為 volleyball，modeId 為 happy 或 classic，rulesVersion 為 volleyball-happy-test6 或 volleyball-classic-test6。兩個模式及 MG-01 各自獨立。開局後將伺服器回應 r 傳給同源球場。僅在比賽持續進行中每 45 秒傳 keepAlive {runId}，結算或退出即停。場次結束調用 api.call('finish', settlementVolley(r,d))，d 必須包含原始 gameId、modeId、rulesVersion、runId、seed、completed:true、practice:false、preview:false、score 及 points。練習、預覽不得開局或送分。
+
+points 依每球先後順序排列，每筆包含 winner（left 為玩家，right 為電腦）、returns（有效回擊含完美）、perfect（完美回擊次數）。每球加 min(45, 10×returns+5×perfect)，每贏一球加 50，全場獲勝加 100。歡樂版先得 3、經典版先得 5，到達目標即終局。後端核對終局、逐球計算、票據及版本，回傳 left、right、target、score、verification='rally-ledger'。這項驗證以客戶端逐球資料為依據，無法獨立證明實際操作或物理結果，不授予正式排名及獎勵。
+
+執行 node --test volleyball.test.mjs 可回歸。整合啟動程式另提供 /mini-games/volleyball/ 同源路徑，來源為 play-first 同層 mini-games/volleyball 或工作包 V/volleyball。

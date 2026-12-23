@@ -61,7 +61,26 @@ export function simulate(mode,seed,inputs){
   }
   return {score:game.scoring.score,duration:30,completed:true,hitCount,missCount,combo}
 }
+// The test board verifies rally arithmetic, not an authoritative physics replay.
+function verifyVolley(run,b){
+  check(b.modeId===run.mode&&b.gameId===run.game&&b.rulesVersion===run.version&&b.seed===run.seed,'BINDING')
+  check(b.practice===false&&b.preview===false&&!b.mock,'EXHIBITION')
+  const target=run.mode==='happy'?3:5
+  check(b.completed===true&&Array.isArray(b.points)&&b.points.length>=target&&b.points.length<target*2)
+  let left=0,right=0,score=0
+  for(const p of b.points){
+    check(left<target&&right<target&&p&&['left','right'].includes(p.winner))
+    check(Number.isSafeInteger(p.returns)&&Number.isSafeInteger(p.perfect)&&p.perfect>=0&&p.returns>=p.perfect)
+    score+=Math.min(45,10*p.returns+5*p.perfect)
+    if(p.winner==='left'){left++;score+=50}else right++
+  }
+  check(Math.max(left,right)===target)
+  if(left===target)score+=100
+  check(score===b.score,'MISMATCH')
+  return {score,completed:true,left,right,target,verification:'rally-ledger'}
+}
 export function verify(run,b,now){
+  if(run.game==='volleyball')return verifyVolley(run,b)
   check(b.gameId===run.game&&b.modeId===run.mode&&b.rulesVersion===run.version&&
     b.localEvidence?.seed===run.seed && b.mock!==true,'BINDING')
   check(now-run.started>=30000,'TOO_EARLY')

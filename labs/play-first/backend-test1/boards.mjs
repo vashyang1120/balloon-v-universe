@@ -1,8 +1,10 @@
 import {versions,check} from './verify.mjs'
 
-// An enabled game must also have a replay verifier. Reserved IDs never route.
-export const games=Object.freeze({'MG-01':'whack-a-mole','MG-02':null,'MG-03':null,'MG-04':null,'MG-05':null})
+// Each game uses its own validator. Reserved IDs never route.
+export const games=Object.freeze({'MG-01':'whack-a-mole','MG-02':'volleyball','MG-03':null,'MG-04':null,'MG-05':null})
 const policy=[
+  ['volleyball','happy','volleyball-happy-test6','happy'],
+  ['volleyball','classic','volleyball-classic-test6','classic'],
   ['whack-a-mole','classic','whack-a-mole-v0.1.4-test-1','classic'],
   ['whack-a-mole','happy','happy-test2','happy'],
   ['whack-a-mole','happy','happy-test1','happy-v1']
@@ -15,7 +17,8 @@ export function boardFor(game,mode,version){
 export function scope(b){
   const {gameId,modeId,rulesVersion}=b
   const boardId=boardFor(gameId,modeId,rulesVersion)
-  check(versions[modeId]===rulesVersion,'RULES')
+  if(gameId==='whack-a-mole')check(versions[modeId]===rulesVersion,'RULES')
+  if(gameId==='volleyball')check(!b.practice&&!b.preview&&!b.mock,'EXHIBITION')
   check(!('mode' in b)&&!('board' in b)&&(!('boardId' in b)||b.boardId===boardId),'BINDING')
   return {gameId,modeId,rulesVersion,boardId}
 }

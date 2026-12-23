@@ -115,3 +115,14 @@ export function settlementFromTicket(r,d){
      !Array.isArray(d.localEvidence?.inputs)||d.localEvidence.inputs.length>900)throw error('BINDING')
   return settlement(r,{...d,mock:false})
 }
+
+// Test-only volleyball ledger: no profile, reward or personal data from game.
+export function settlementVolley(r,d){
+  if(!r?.runId||r.gameId!=='volleyball'||!d||
+    ['runId','gameId','modeId','rulesVersion','seed'].some(k=>r[k]!==d[k])||
+    (d.boardId!==undefined&&d.boardId!==r.boardId))throw error('BINDING')
+  if(d.mock||d.practice!==false||d.preview!==false)throw error('EXHIBITION')
+  const {runId,gameId,modeId,rulesVersion,boardId,seed}=r
+  const {completed,score,points}=d
+  return {runId,gameId,modeId,rulesVersion,boardId,seed,completed,score,points,practice:false,preview:false}
+}
