@@ -419,35 +419,57 @@ const params = new URLSearchParams(location.search);
 const little=params.get('level')==='happy';
 if(little) CONFIG.TARGET_SCORE=3;
 let pointsMG=0, perfectMG=false, perfectFX=0, returnsMG=0, bonusMG=0;
+// Happy mode uses a gravity arc with a known receiving point on each side.
+let targetMG=0,armedMG=false,missMG=false;
 function hintMG(){
-  if(!little) return false;
-  if(game.state===STATE.SERVE_READY)return game.server==='left';
-  return game.state===STATE.RALLY && ball.x<NET_LEFT && ball.vy>0 &&
-    ball.y>65 && ball.y<=player.y+62 && !(player.hitTimer>0&&!player.hitUsed);
+ if(!little)return false;
+ if(game.state===STATE.SERVE_READY)return game.server==='left';
+ return game.state===STATE.RALLY && ball.vx<0 && ball.x<NET_LEFT-BR &&
+   ball.vy>0 && ball.y<536 && !armedMG;
 }
 function assistMG(){
-  const c=player;
-  playerCtrl.left=playerCtrl.right=playerCtrl.jump=false;
-  if(game.state!==STATE.RALLY)return;
-  // Track the predicted descending arc. Slow the ball clock, not its trajectory.
-  let x=ball.x,y=ball.y,vx=ball.vx,vy=ball.vy;
-  let desired=270;
-  for(let i=0;i<155;i++){
-    if(vy>=0&&y>=335){if(x<NET_LEFT)desired=x;break}
-    vy+=CONFIG.BALL_GRAVITY/60;y+=vy/60;x+=vx/60;
-    if(x<BR){x=BR;vx=Math.abs(vx)*CONFIG.BALL_WALL_RESTITUTION}
-    if(x>CONFIG.WORLD_W-BR){x=CONFIG.WORLD_W-BR;vx=-Math.abs(vx)*CONFIG.BALL_WALL_RESTITUTION}
-    if(y<BR){y=BR;vy=Math.abs(vy)*CONFIG.BALL_WALL_RESTITUTION}
-  }
-  if(ball.x<NET_LEFT&&ball.vy>0&&ball.y>285)desired=ball.x+ball.vx*.075;
-  playerCtrl.left=desired<c.x-8;playerCtrl.right=desired>c.x+8;
-  playerCtrl.jump=c.onGround&&ball.x<NET_LEFT&&ball.vy>0&&ball.y>235&&ball.y<385&&Math.abs(ball.x-c.x)<155;
+ playerCtrl.left=playerCtrl.right=playerCtrl.jump=false;
+ if(game.state!==STATE.RALLY)return;
+ if(playerCtrl.hit&&!player.prevHit&&hintMG()){
+   armedMG=true;perfectMG=ball.y>=305&&ball.y<=455;
+ }
+ const x=ball.vx<0?targetMG:275;
+ playerCtrl.left=x<player.x-8;playerCtrl.right=x>player.x+8;
+ playerCtrl.jump=armedMG&&player.onGround&&ball.y>275&&ball.y<370;
+}
+function arcMG(side,serve){
+ const left=side==='left';
+ armedMG=false;
+ // Defend the serve and first return. After two successful returns allow a miss.
+ missMG=left&&!serve&&(game.rallyReturns>=2 || (game.rallyReturns===1&&Math.random()<.55));
+ targetMG=left?905+Math.random()*180:175+Math.random()*225;
+ const duration=1.55;
+ const vx=(targetMG-ball.x)/duration;
+ const vy=(437-ball.y)/duration-CONFIG.BALL_GRAVITY*duration/2;
+ if(serve){serveBall(side,vx,vy);return}
+ const c=left?player:cpu;
+ ball.vx=vx;ball.vy=vy;
+ c.hitFlash=.18;c.hitUsed=true;c.poseDir=left?1:-1;c.lookDir=c.poseDir;
+ c.poseTimer=CHARACTER_VISUAL_CONFIG.DIVE_POSE_TIME;
+ sfx('ball_hit');markTouch(c);game.ballEventId++;
+}
+function assistedStep(dt){
+ const prev=ball.x;
+ ball.x+=ball.vx*dt;ball.y+=(ball.vy+.5*CONFIG.BALL_GRAVITY*dt)*dt;
+ ball.vy+=CONFIG.BALL_GRAVITY*dt;ball.spin+=ball.vx*dt*.02;
+ countReturn(prev);
+ if(ball.vy>0){
+   if(ball.vx<0&&armedMG&&ball.y>=Math.min(437,player.y-player.r-BR))arcMG('left',false);
+   else if(ball.vx>0&&!missMG&&ball.y>=437)arcMG('right',false);
+ }
+ if(ball.y+BR>=CONFIG.GROUND_Y){ball.y=CONFIG.GROUND_Y-BR;return true}
+ return false;
 }
 window.mgScore=()=>pointsMG;
 window.mgState=()=>({state:game.state,left:game.score.left,right:game.score.right,target:CONFIG.TARGET_SCORE,
   mode:little?'happy':'classic',server:game.server,score:pointsMG,ready:matchAssetsReady,
   ball:{x:ball.x,y:ball.y,vx:ball.vx,vy:ball.vy},player:{x:player.x,y:player.y},
-  cue:hintMG(),canHit:game.state===STATE.RALLY&&inHitRange(player),returns:returnsMG,bonus:bonusMG});
+  cue:hintMG(),canHit:game.state===STATE.RALLY&&(little?hintMG():inHitRange(player)),returns:returnsMG,bonus:bonusMG});
 window.mgStart=(id='scorpion')=>{
  if(!matchAssetsReady||starting||game.state!==STATE.TITLE)return false;
  chooseOpponent(id);return true;
@@ -598,6 +620,7 @@ function placeBallForServe() {
 }
 
 function startServe() {
+  armedMG=missMG=false;
   perfectMG=false;perfectFX=0;bonusMG=0;
   resetCharacter(player);
   resetCharacter(cpu);
@@ -675,6 +698,7 @@ function serveBall(side, vx, vy) {
 }
 
 function playerServe() {
+  if(little)return arcMG('left',true);
   let vx = CONFIG.SERVE_VX;
   if (playerCtrl.right) vx += CONFIG.SERVE_AIM_VX;
   if (playerCtrl.left) vx -= CONFIG.SERVE_AIM_VX;
@@ -682,6 +706,7 @@ function playerServe() {
 }
 
 function cpuServe() {
+  if(little)return arcMG('right',true);
   const vx = -(CONFIG.SERVE_VX + (Math.random() * 2 - 1) * CONFIG.CPU_SERVE_RANDOM_VX);
   const vy = CONFIG.SERVE_VY + (Math.random() * 2 - 1) * CONFIG.CPU_SERVE_RANDOM_VY;
   serveBall('right', vx, vy);
@@ -1124,8 +1149,10 @@ function hardBallDelay() {
 }
 
 function updateAI(dt) {
-  if(little && game.state===STATE.RALLY && game.rallyReturns>=2){
-    cpuCtrl.jump=cpuCtrl.hit=false;cpuCtrl.left=cpu.x>NET_RIGHT+90;cpuCtrl.right=false;return;
+  if(little&&game.state===STATE.RALLY){
+    cpuCtrl.jump=cpuCtrl.hit=false;
+    const dest=ball.vx<0?1020:missMG?(targetMG>995?795:1170):targetMG;
+    cpuCtrl.left=cpu.x>dest+8;cpuCtrl.right=cpu.x<dest-8;return;
   }
   const A = CONFIG.AI;
   const c = cpu;
@@ -1226,7 +1253,7 @@ function fixedUpdate(dt) {
       updateAI(dt);
       updateCharacter(player, dt, true, true);
       updateCharacter(cpu, dt, true, true);
-      if (stepBall(little?dt*.65:dt)) scorePoint(ball.x < CONFIG.NET_X ? 'right' : 'left');
+      if (little?assistedStep(dt*.65):stepBall(dt)) scorePoint(ball.x < CONFIG.NET_X ? 'right' : 'left');
       break;
     }
     case STATE.POINT_SCORED: {
