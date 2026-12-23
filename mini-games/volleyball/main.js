@@ -465,6 +465,40 @@ function challenge(){
  venom={phase:'aim',t:0,block:false,trail:[],sx:ball.x,sy:ball.y};
  sfx('serve_whistle',.6);
 }
+// Resolve against the displayed cue before advancing the simulation.
+// Keep the first result on the same cut-in and swallow repeat taps.
+function judgeCue(q,pressed,dt,valid){
+ if(!q.result){
+   if(pressed || q.t>1.70){
+     q.result=valid(q.t)?'hit':q.t>1.70?'late':'early';
+   }else{
+     q.t+=dt;
+     if(q.t<=1.70)return false;
+     q.result='late';
+   }
+   q.hold=.50;
+   if(q.result==='hit'){sfx('ball_hit',.85);sfx('ui_click',.9,.075)}
+   else sfx('ball_net',.85);
+   return false;
+ }
+ q.hold-=dt;
+ return q.hold<=0;
+}
+function cueBadge(g,q,x,y){
+ const ok=q.result==='hit';
+ g.save();g.translate(x,y);
+ const k=1+.16*Math.max(0,(q.hold-.32)/.18);g.scale(k,k);
+ g.beginPath();g.arc(0,0,93,0,Math.PI*2);
+ g.fillStyle=ok?'#066350':'#96273c';g.fill();g.lineWidth=10;
+ g.strokeStyle=ok?'#78ffdb':'#ffb499';g.stroke();
+ g.beginPath();g.strokeStyle='white';g.lineWidth=19;g.lineCap='round';g.lineJoin='round';
+ if(ok){g.moveTo(-44,0);g.lineTo(-12,32);g.lineTo(46,-35)}
+ else{g.moveTo(-32,-32);g.lineTo(32,32);g.moveTo(-32,32);g.lineTo(32,-32)}
+ g.stroke();g.restore();
+}
+function cueText(q,success){
+ return q.result==='hit'?success:q.result==='early'?'太早了！':'太晚了！';
+}
 function defenseInput(e){
  if(venom?.phase!=='aim'||game.state!==STATE.RALLY)return;
  if(e.type==='pointerdown'&&(e.button!==0||e.target.closest('#btnPause,#btnMute')))return;
@@ -479,9 +513,9 @@ function defendStep(dt){
  shieldGlow=Math.max(0,shieldGlow-dt);
  if(!a)return false;
  if(a.phase==='aim'){
-   if(blockTap&&blockWindow(a.t)){a.block=true;sfx('ui_click')}
-   blockTap=false;a.t+=dt;
-   if(!a.block&&a.t<1.8)return true;
+   const tapped=blockTap;blockTap=false;
+   if(!judgeCue(a,tapped,dt,blockWindow))return true;
+   a.block=a.result==='hit';
    a.phase='attack';a.t=0;a.x=a.block?Math.max(85,Math.min(452,player.x-68)):(player.x<275?player.x+165:player.x-175);
    a.start=Math.max(812,Math.min(1140,cpu.x));
    incomingSpike=true;classicSave=false;perfectMG=false;
@@ -554,12 +588,16 @@ function drawDefense(){
      g.font='900 '+size+'px system-ui';g.strokeStyle='#200e41';g.lineWidth=10;g.strokeText(msg,x,y);g.fillStyle=color;g.fillText(msg,x,y)
    }
    text6('蠍子怪出招！',602,252,37,'#ffb9ec');text6('毒蠍突襲',602,336,74,'#fff095');
-   if(t>1.7){g.restore();return} // 判定結束，保留立繪與招式名，隱藏操作提示。
+   if(a.result){
+     cueBadge(g,a,cx,cy);
+     text6(cueText(a,'防禦成功！'),602,434,55,a.result==='hit'?'#86ffe3':'#ffb499');
+     g.restore();return
+   }
    text6(go?'快點防禦！':'兩圈重合時點！',602,434,43,go?'#75fff7':'white');
    g.translate(cx,cy);
    g.beginPath();g.arc(0,0,97,0,Math.PI*2);g.fillStyle='#092f59';g.fill();
    g.strokeStyle='#ffe05a';g.lineWidth=11;g.stroke();
-   const r=go?97:97+115*Math.max(0,1-(t-.17)/.97);
+   const r=go?97:117+95*Math.max(0,1-(t-.17)/.97);
    g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.strokeStyle=go?'#fff078':'#5ffffa';g.lineWidth=go?19:9;g.stroke();
    g.beginPath();g.moveTo(0,-62);g.lineTo(54,-43);g.quadraticCurveTo(55,35,0,66);g.quadraticCurveTo(-55,35,-54,-43);g.closePath();
    g.fillStyle='#278bd2';g.fill();g.lineWidth=6;g.strokeStyle='white';g.stroke();text6('守',0,0,53,'white');
@@ -606,9 +644,8 @@ function classicTiming(dt){
  chargeTime=Math.max(0,chargeTime-dt);
  if(!classicActive||game.state!==STATE.RALLY)return false;
  const tapped=classicTap;classicTap=false;
- const hit=tapped&&windowMG(cutMG.t);
- cutMG.t+=dt;
- if(!hit&&cutMG.t<1.78)return true;
+ if(!judgeCue(cutMG,tapped,dt,windowMG))return true;
+ const hit=cutMG.result==='hit';
  classicActive=false;cutMG=null;
  if(!hit){chargeNote='普通回擊';chargeTime=.9;return true}
  classicMeteor=true;boomMG=.68;
@@ -668,7 +705,7 @@ function cutArtMG(){
    g.restore();
  }
  if(!cutMG)return;
- const t=cutMG.t,go=windowMG(t),enter=1-Math.pow(1-Math.min(1,t/.19),3);
+ const t=cutMG.t,go=windowMG(t),enter=cutMG.result?1:1-Math.pow(1-Math.min(1,t/.19),3);
  g.save();g.fillStyle='rgba(16,9,54,.54)';g.fillRect(0,0,1280,720);
  g.translate(-1280*(1-enter),0);
  const grad=g.createLinearGradient(0,0,1250,250);
@@ -684,14 +721,15 @@ function cutArtMG(){
  if(!hasArt&&v)g.drawImage(v,-140+enter*24,164,790,790);
  g.textAlign='center';g.lineJoin='round';
  function label(s,x,y,size,col){g.font='900 '+size+'px sans-serif';g.lineWidth=10;g.strokeStyle='#28104f';g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y)}
- g.save();g.translate(hasArt?634:616,340);g.rotate(-.076);label('小V 必殺技',0,-64,39,'white');label('流星殺球',0,24,76,'#fff07d');label(go?'點一下！':t>1.28?'繼續回擊':'兩圈重合時點！',0,100,45,'white');g.restore();
+ g.save();g.translate(hasArt?634:616,340);g.rotate(-.076);label('小V 必殺技',0,-64,39,'white');label('流星殺球',0,24,76,'#fff07d');label(cutMG.result?cueText(cutMG,'殺球成功！'):go?'點一下！':t>1.28?'繼續回擊':'兩圈重合時點！',0,100,45,cutMG.result?(cutMG.result==='hit'?'#86ffe3':'#ffb499'):'white');g.restore();
  g.restore(); // free the timing rings from the diagonal portrait mask
  if(hasArt){
    g.save();g.translate(-560*(1-enter),0);g.shadowColor='#29104099';g.shadowBlur=12;
    g.drawImage(portrait,-27,151,560,560*2/3);g.restore()
  }
+ if(cutMG.result){cueBadge(g,cutMG,1032,342);return}
  g.save();g.translate(1032,342);
- const radius=go?102: t>2.11?92:226-124*Math.max(0,(t-.23)/1.05);
+ const radius=go?102: t>2.11?92:226-(little?124:104)*Math.max(0,(t-.23)/1.05);
  g.fillStyle='#180f48dd';g.beginPath();g.arc(0,0,105,0,Math.PI*2);g.fill();
  function ring(r,col,w){
    g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.strokeStyle='#261349';g.lineWidth=w+6;g.stroke();
@@ -789,7 +827,7 @@ function assistedStep(dt){
  return false;
 }
 window.mgScore=()=>pointsMG;
-window.mgState=()=>({defense:venom?.phase==="aim"?(blockWindow(venom.t)?"tap":"wait"):venom?.phase||null,charge:classicCharge,armed:classicArmed,special:cutMG?(windowMG(cutMG.t)?"tap":"wait"):null,meteor:!!shot?.meteor,state:game.state,left:game.score.left,right:game.score.right,target:CONFIG.TARGET_SCORE,
+window.mgState=()=>({cueResult:venom?.phase==="aim"?venom.result||null:cutMG?.result||null,defense:venom?.phase==="aim"?venom.result||(blockWindow(venom.t)?"tap":"wait"):venom?.phase||null,charge:classicCharge,armed:classicArmed,special:cutMG?cutMG.result||(windowMG(cutMG.t)?"tap":"wait"):null,meteor:!!shot?.meteor,state:game.state,left:game.score.left,right:game.score.right,target:CONFIG.TARGET_SCORE,
   mode:little?'happy':'classic',server:game.server,score:pointsMG,ready:matchAssetsReady,
   ball:{x:ball.x,y:ball.y,vx:ball.vx,vy:ball.vy},player:{x:player.x,y:player.y},
   cue:hintMG(),canHit:game.state===STATE.RALLY&&(little?hintMG():inHitRange(player)),returns:returnsMG,bonus:bonusMG});
