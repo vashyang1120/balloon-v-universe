@@ -47,7 +47,7 @@ function drawHoles(g, bar, progress, now, st) {
     }
   }
 const games={
- 'whack-a-mole':{name:'氣球打地鼠',actor:'scorpion',prop:'hammer',draw:drawHoles,
+ 'whack-a-mole':{name:'氣球打地鼠',actor:'scorpion',prop:'hammer',action:chase,draw:drawHoles,
  story:'在小V老師的氣球課上，氣球槌是最受歡迎的造型之一！現在，把我們一起玩過的快樂，也帶進遊戲裡囉！',
  classic:'你知道嗎？橘子皮裡的油會讓氣球更容易破掉喔！難怪氣球槌這麼怕橘子！',
  happy:'你知道嗎？橘子皮裡的油會讓氣球更容易破掉喔！所以真的氣球要離橘子皮遠一點喔！'},
@@ -74,6 +74,38 @@ function sprite(key,x,y,w,angle){
  ctx.drawImage(im,-w/2,-w*im.naturalHeight/im.naturalWidth/2,w,w*im.naturalHeight/im.naturalWidth)
  ctx.restore()
 }
+function chase(p,t){
+ const x=bar.x+bar.w*p, y=bar.y-76
+ // Phase follows distance. A stalled connection never moves the actor forward.
+ const phase=p*6, u=phase%1, jump=4*u*(1-u)
+ const rise=Math.min(1,p*13), hit=Math.max(0,Math.min(1,(p-.92)/.06))
+ const duck=Math.max(0,(p-.975)/.025)
+ const depth=1-rise+duck
+ const floor=y+7, bodyY=y-52-41*jump+depth*112+2*Math.sin(t*3)
+ ctx.save()
+ ctx.translate(x,floor)
+ ctx.fillStyle='#64477e';ctx.beginPath();ctx.ellipse(0,0,79-22*jump,10,0,0,Math.PI*2);ctx.fill()
+ ctx.fillStyle='#120e25';ctx.beginPath();ctx.ellipse(0,0,75-22*jump,7,0,0,Math.PI*2);ctx.fill()
+ ctx.restore()
+ ctx.save();ctx.beginPath();ctx.rect(0,0,960,floor+3);ctx.clip()
+ sprite(config.actor,x,bodyY,146,-.14*Math.sin(u*2*Math.PI)+.022*Math.sin(t*4))
+ ctx.restore()
+ const swing=.5-.5*Math.cos(p*6*Math.PI)
+ const hx=Math.max(58,x-132+33*swing+64*hit)
+ const hy=y-114+10*swing+5*Math.sin(t*4)+27*hit
+ ctx.save();ctx.translate(hx,hy);ctx.scale(-1,1)
+ sprite(config.prop,0,0,110,.56-.44*swing-.98*hit+.06*Math.sin(4*t))
+ ctx.restore()
+ if(hit>.55){
+   ctx.save();ctx.translate(x,y-75);ctx.fillStyle='#ffda68'
+   for(let i=0;i<6;i++){
+     ctx.rotate(Math.PI/3);ctx.beginPath()
+     const r=45+30*hit
+     ctx.moveTo(r-9,0);ctx.lineTo(r,-4);ctx.lineTo(r+9,0);ctx.lineTo(r,4);ctx.fill()
+   }
+   ctx.restore()
+ }
+}
 function paint(now){
  if(stopped)return
  if(!paused)elapsed+=now-prev
@@ -88,12 +120,7 @@ function paint(now){
    ctx.fillRect(x,y,2,2)
    if(i%7===0){ctx.fillRect(x-4,y,10,2);ctx.fillRect(x,y-4,2,10)}
  }
- ctx.save()
- ctx.shadowColor='#140c2a';ctx.shadowBlur=25
- ctx.fillStyle='#19132e';ctx.beginPath();ctx.ellipse(470,266,125,17,0,0,Math.PI*2);ctx.fill()
- ctx.restore()
- sprite(config.actor,454,191+Math.sin(t*3.6)*6,181,.045*Math.sin(t*3))
- sprite(config.prop,589,146+Math.cos(t*3)*9,133,.24+.25*Math.sin(t*3))
+ config.action?.(p,t)
  const {x,y,w,h}=bar
  ctx.beginPath();ctx.roundRect(x,y,w,h,8)
  ctx.fillStyle='rgba(255,255,255,.17)';ctx.fill()

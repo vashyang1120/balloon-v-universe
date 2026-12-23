@@ -28,7 +28,7 @@ class MiniSession {
     this.queued=this.queuedTicket=null
     const op=this.state==='ended'?'replay':'start'
     this.result=null
-    this.run={gameId:this.a.id,mode:modeId,modeId,boardId:modeId,rulesVersion:this.a.version(modeId),
+    this.run={ticketed:!!ticket,gameId:this.a.id,mode:modeId,modeId,boardId:modeId,rulesVersion:this.a.version(modeId),
       runId:ticket?.runId??crypto.randomUUID(),requestId:ticket?.requestId??crypto.randomUUID(),seed:ticket?.seed}
     this.state='playing'
     this.a.start(modeId)
