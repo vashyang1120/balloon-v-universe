@@ -34,9 +34,12 @@ test("all game pages and shared SDK are locked to the test Worker", async () => 
     "motion-comic/assets/scene1_bg.png", "motion-comic/assets/ui_button_click.mp3",
     "motion-comic/projects/party-island-opening.js", "motion-comic/projects/party-island-opening.json"];
   for (const file of comicFiles) await put(adventure, file, file);
+  const mini = "play-first/mg01/index.html";
+  await put(universe, "play-first/index.html", html); await put(universe, mini, "isolated local mini-game");
   const opts = { universe, adventure, output, web, api };
   await assert.rejects(buildStaging({ ...opts, api: prodApi }), /dedicated Staging/);
   await buildStaging(opts);
+  assert.equal(await readFile(join(output, mini), "utf8"), "isolated local mini-game");
   for (const page of [...pages, adventurePage, "minigames/sample/index.html", comicPage]) {
     const result = await readFile(join(output, page), "utf8");
     assert.ok(result.includes("connect-src 'self' " + api));
@@ -45,3 +48,4 @@ test("all game pages and shared SDK are locked to the test Worker", async () => 
   }
   for (const file of comicFiles) assert.equal(await readFile(join(output, file), "utf8"), file);
 });
+
