@@ -1099,7 +1099,7 @@ function serveBall(side, vx, vy) {
 }
 
 function playerServe() {
-  if(drill&&little)return arcMG('right',true);
+  if(drill&&little){ball.x=cpu.x;ball.y=330;return arcMG('right',true)}
   if(drill){ball.x=cpu.x;ball.y=330;serveBall('right',-350,-240);challenge();return}
   if(practice)return practiceFeed();
   if(little)return arcMG('left',true);
@@ -2405,7 +2405,7 @@ function drawHUD() {
   const st = game.state === STATE.PAUSED ? game.pausedFrom : game.state;
   if (st === STATE.SERVE_READY) {
     const text = game.server === 'left' ? (little?(isTouchDevice?'點一下發球！':'按空白鍵發球'):isTouchDevice ? '按「擊」發球' : '按 Space 發球') : `${oppName}準備發球…`;
-    bannerText(text, 160, game.server === 'left' ? '#7b4cc9' : '#e07a1f');
+    bannerText(text, 182, game.server === 'left' ? '#7b4cc9' : '#e07a1f');
   }
   if (st === STATE.POINT_SCORED && game.pointWinner) {
     bannerText(game.pointWinner === 'left' ? '小V 得分！' : `${oppName}得分！`, 250,
@@ -2517,9 +2517,9 @@ function render() {
   chargeUI();
   if(!little&&!cutMG&&!venom&&classicArmed&&game.state===STATE.RALLY)
     bannerText(isTouchDevice?'球靠近時按「擊」':'球靠近時按空白鍵',690,'#371959',26);
-  if(practice&&game.state===STATE.SERVE_READY)bannerText('按「擊」開始餵球',690,'#371959',24);
+  if(practice&&game.state===STATE.SERVE_READY)bannerText(isTouchDevice?'按「擊」開始餵球':'按空白鍵開始餵球',690,'#371959',24);
   drawDefense();
-  if(drill&&game.state===STATE.SERVE_READY)bannerText('防禦練習 · 按擊開始',690,'#451957',27);
+  if(drill&&game.state===STATE.SERVE_READY)bannerText(isTouchDevice?(little?'防禦練習 · 點一下開始':'防禦練習 · 按「擊」開始'):'防禦練習 · 按空白鍵開始',690,'#451957',27);
   if(!little&&!drill&&game.state===STATE.SERVE_READY&&!practice)bannerText(isTouchDevice?'滿氣後點「擊」上方預約殺球':'滿氣後按 X 預約，再按空白鍵擊球',695,'#371959',24);
   if (debugOn) drawDebug();
 }
