@@ -18,3 +18,8 @@
 
 ## 工程檔案
 [Universe-Integration-1.zip](https://chatgpt.com/library?file_id=libfile_45c3b7ed4e4081919d6f47785390107a&account_id=personal) · [魔法書影片](https://chatgpt.com/library?file_id=libfile_9c6b6b09a1ac8191bc90cd5a4b1f4bdb&account_id=personal)。私人檔案需原帳號存取。以上 ZIP 為本機工作包，後續 GitHub 文件及 staging 測試補件以分支為準。
+
+## 2026-12-23 製作人複核 R2（優先於前述 R1）
+- B 方案 B 符合現場需求方向，仍待實體平板及活動測試。
+- D 取消蠍子與槌子大圖追逐，移除載入前的 CSS 浮動圖。保留進度條上方的原有逐格像素洞口和小槌，不變更遊戲內槌子。未來各小遊戲讀取畫面統一使用符合玩法的像素演出。舊 ZIP 與 GIF 僅供回溯。
+- C 電腦視覺初步認可，待平板檢視。測試分支 dev/academy-t4-tablet，路徑 /mini-games/academy/。

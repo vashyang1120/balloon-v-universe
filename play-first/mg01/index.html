@@ -23,8 +23,6 @@ small{color:#8157a7;letter-spacing:.12em}
 #pause{position:absolute;right:1%;top:18%;font-size:min(3vh,2.4vw);min-height:44px}
 #loading{position:fixed;inset:0;z-index:20;background:linear-gradient(#2a1c4e,#140e28);color:#fff3c4;text-align:center}
 #scene{position:absolute;inset:0;margin:auto;width:min(100vw,177.7778dvh);aspect-ratio:16/9;container-type:inline-size}
-#scene:not(.painted)::before{content:"";position:absolute;inset:18% 25% 36%;background:url('media/t2/scorpion.webp') center/contain no-repeat;animation:float 1s ease-in-out infinite alternate}
-@keyframes float{to{transform:translateY(-4%)}}
 #scene:not(.painted)::after{content:"";position:absolute;left:16%;right:16%;top:65%;height:3%;background:#ffffff29;border-radius:10px}
 #scene canvas{position:absolute;inset:0;cursor:auto}
 #scene h1,#scene output,#copy,#scene nav{position:absolute;left:50%;transform:translateX(-50%);margin:0}
