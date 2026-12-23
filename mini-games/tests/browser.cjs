@@ -1,0 +1,95 @@
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict')
+const root=path.resolve(__dirname,'..')
+const server=require('http').createServer((req,res)=>{
+ let f=path.join(root,req.url.split('?')[0])
+ if(f===root+path.sep)f+='index.html'
+ if(!f.startsWith(root+path.sep)||!fs.existsSync(f)){res.writeHead(404);return res.end()}
+ const data=fs.readFileSync(f)
+ res.writeHead(200,{'Content-Length':data.length,'Content-Type':{'.html':'text/html;charset=utf-8','.js':'application/javascript;charset=utf-8','.mp3':'audio/mpeg','.png':'image/png','.webp':'image/webp'}[path.extname(f)]})
+ res.end(data)
+})
+server.listen(0,'127.0.0.1',async()=>{
+let browser
+try{
+ browser=await chromium.launch({channel:'chrome',headless:true})
+ const p=await browser.newPage({hasTouch:true}), errors=[],reqs=[]
+ p.setDefaultTimeout(8000)
+ p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+ p.on('request',r=>reqs.push([r.method(),r.url()]))
+ await p.addInitScript(()=>{window.events=[];addEventListener('mini-game',e=>events.push(e.detail))
+ window.addEventListener('DOMContentLoaded',()=>{const old=WAM.Game.prototype.start;WAM.Game.prototype.start=function(t){window.g=this;old.call(this,t)}})})
+ const read=()=>p.evaluate(()=>[miniSession.state,g.clock.t,g.scoring.score,WAM.Audio.report().bgm])
+ const click=()=>p.locator('.primary:enabled').click()
+ const url='http://127.0.0.1:'+server.address().port+'/?mode=B&level=compare'
+ await p.goto(url)
+ await p.waitForFunction(()=>window.miniSession?.state==='home')
+ const ready=await p.evaluate(()=>performance.now())
+ await click()
+ console.log('ready/start',ready,await p.evaluate(()=>performance.now()),reqs.length)
+ await p.waitForTimeout(360)
+ console.log(await read(),await p.evaluate(()=>WAM.Audio.report()))
+ async function hit(index,touch){
+ const [x,y]=await p.evaluate(i=>{const r=document.querySelector('canvas').getBoundingClientRect(),c=g.grid.slotCenter(i);return [r.x+c.x*r.width/1600,r.y+c.y*r.height/900]},index)
+ if(touch)await p.touchscreen.tap(x,y);else await p.mouse.click(x,y)
+ }
+ await p.waitForFunction(()=>g.clock.t>.4);await hit(4,true)
+ for(let i=0;i<12;i++)await hit(4,false)
+ assert.equal((await read())[2],10)
+ await p.click('#back')
+ const paused=await read()
+ await p.waitForTimeout(450)
+ assert.deepEqual(await read(),paused)
+ await click()
+ await p.waitForTimeout(200)
+ assert((await read())[1]>paused[1])
+ for(const [width,height] of [[1920,1080],[1366,768],[1280,800],[1180,820],[1024,768],[844,390],[667,375]]){
+ await p.setViewportSize({width,height})
+ await p.waitForTimeout(250)
+ assert(await p.evaluate(()=>document.documentElement.scrollHeight===innerHeight&&document.documentElement.scrollWidth===innerWidth&&document.querySelector('#back').getBoundingClientRect().left>=document.querySelector('canvas').getBoundingClientRect().x+document.querySelector('canvas').clientWidth*.838))
+ await p.screenshot({path:width+'.png'})
+ }
+ const tab=await browser.newPage()
+ await tab.bringToFront()
+ await p.waitForTimeout(300)
+ console.log('tab',await read())
+ if((await read())[0]!=='paused')await p.evaluate(()=>{Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));delete document.hidden;return 'simulated'})
+ await tab.close();await p.bringToFront()
+ assert.equal((await read())[0],'paused')
+ await click()
+ await p.waitForFunction(()=>miniSession.state==='ended',null,{timeout:100000})
+ console.log('natural',await read(),await p.evaluate(()=>events.map(e=>[e.op,e.board,e.duration,e.score,e.hitCount,e.missCount])))
+ await p.screenshot({path:'end.png'})
+ const quickEnd=()=>p.evaluate(()=>{g.clock.t=29.99})
+ let times=[]
+ for(let i=0;i<10;i++){
+ await p.waitForSelector('.primary:enabled')
+ times.push(await p.evaluate(()=>{let t=performance.now();document.querySelector('.primary').click();return performance.now()-t}))
+ assert.equal((await read())[2],0)
+ await quickEnd()
+ await p.waitForFunction(()=>miniSession.state==='ended')
+ }
+ assert.equal(await p.evaluate(()=>new Set(events.filter(e=>e.op==='finish').map(e=>e.runId)).size),11)
+ console.log('replays',times,'requests',reqs.length)
+ await p.locator('article button').last().click()
+ assert(await p.evaluate(()=>!miniSession.getScore()&&!miniSession.run&&g.scoring.score===0))
+ await p.locator('article button').last().click()
+ await p.waitForFunction(()=>g.active.some(a=>a.type==='scorpion'))
+ await hit(await p.evaluate(()=>g.active.find(a=>a.type==='scorpion')?.hole??g.active[0].hole),false)
+ console.log('classic',await read());assert.equal((await read())[2],10);await p.screenshot({path:'classic.png'})
+ if((await read())[0]==='paused')await click()
+ await quickEnd()
+ await p.waitForFunction(()=>miniSession.state==='ended')
+ assert.equal(await p.evaluate(()=>events.at(-1).board),'classic')
+ for(let i=0;i<10;i++){
+ await p.evaluate(()=>{miniSession.nextPlayer();miniSession.start('happy')})
+ assert(await p.evaluate(()=>!miniSession.getScore()&&!g.scoring.score&&!g.lastResult))
+ await quickEnd()
+ await p.waitForFunction(()=>miniSession.state==='ended')
+ }
+ console.log('next x10',await p.evaluate(()=>[events.filter(e=>e.op==='next').length,WAM.Audio.report().voices]))
+ assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0)
+ assert(reqs.every(([m,u])=>m==='GET'&&u.startsWith('http://127.0.0.1:')))
+ assert.deepEqual(errors,[])
+ console.log('PASS',await p.evaluate(()=>performance.getEntriesByType('resource').reduce((a,b)=>a+b.encodedBodySize,performance.getEntriesByType('navigation')[0].encodedBodySize)))
+} catch(e){console.error(e);process.exitCode=1}finally{await browser?.close();server.close()}
+})
