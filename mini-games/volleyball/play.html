@@ -22,14 +22,18 @@
 #scene nav button{color:#462468;display:block;margin:.65em auto}
 #failure{position:absolute;inset:0;background:#21183cf5;display:grid;place-content:center}
 #failure a{color:white;padding:1em}
-[hidden],#overlayTitle{display:none!important}#loading button{border:0;background:#fff;padding:.45em .9em;border-radius:2em}#failure{z-index:100}#copy p{margin:0}#rewardBox{font-weight:bold;color:#542389}</style></head>
+[hidden],#overlayTitle{display:none!important}#loading button{border:0;background:#fff;padding:.45em .9em;border-radius:2em}#failure{z-index:100}#copy p{margin:0}#rewardBox{font-weight:bold;color:#fff1b8}
+#charge{position:absolute;left:9%;top:2%;width:21%;height:10%;min-height:32px;pointer-events:auto;color:#fff;border:2px solid #ffe9ac;border-radius:2em;background:linear-gradient(90deg,#a23082 var(--energy),#392263 var(--energy));font:900 max(11px,calc(23px * var(--s))) system-ui;touch-action:manipulation;white-space:nowrap;padding:0}
+#charge.full{background:#ffdb53;color:#512153;cursor:pointer;box-shadow:0 0 14px #ffdb53}
+#charge[aria-pressed=true]{background:#70ffef}
+</style></head>
 <body>
   <div id="stage">
     <!-- 畫布填滿整個畫面；遊戲世界維持 16:9 顯示在中央 -->
     <canvas id="court"></canvas>
 
     <!-- 遊戲世界範圍（用來放比賽中的按鈕） -->
-    <div id="game">
+    <div id="game"><button id="charge" type="button" hidden></button>
       <button id="btnPause" class="hud-btn hidden" type="button" aria-label="暫停">❚❚</button>
     </div>
     <button id="btnMute" class="mute-btn" type="button" aria-label="靜音">🔊</button>
@@ -97,4 +101,4 @@
 <h1>氣球排球</h1><output>0%</output><div id="copy"><h2>遊戲背後的故事</h2><p>在小V老師的氣球課上，我們一起用長條氣球做排球！</p></div>
 <nav hidden>驗收預覽<button>暫停</button><button>切換內容</button></nav></div>
 <div id="failure" hidden>載入遇到問題<button onclick="location.reload()">再試一次</button><a href="./" id="safe">回遊戲選單</a></div></div>
-<script>window.loadFailure=()=>document.querySelector('#failure').hidden=false</script><script src="loading.js?v=mg02-test4" onerror="loadFailure()"></script><script src="main.js?v=mg02-test4" onerror="loadFailure()"></script></body></html>
+<script>window.loadFailure=()=>document.querySelector('#failure').hidden=false</script><script src="loading.js?v=mg02-test5" onerror="loadFailure()"></script><script src="main.js?v=mg02-test5" onerror="loadFailure()"></script></body></html>

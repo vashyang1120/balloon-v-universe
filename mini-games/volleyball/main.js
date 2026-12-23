@@ -421,10 +421,88 @@ if(little) CONFIG.TARGET_SCORE=3;
 let pointsMG=0, perfectMG=false, perfectFX=0, returnsMG=0, bonusMG=0;
 // Assisted rallies. Each defender needs to reach the actual ball.
 let cutMG=null,usedMG=false,boostMG=false,boomMG=0;
-const windowMG=t=>t>=1.28&&t<=2.11;
+// Classic only. Charge is earned once at the net, never on serve or on a meteor.
+let classicCharge=0,classicArmed=false,classicActive=false,classicMeteor=false;
+let classicSave=false,classicTap=false,incomingSpike=false,spikeHit=false;
+let chargeNote='',chargeTime=0;
+const portrait=new Image();
+if(!little)portrait.src='meteor.webp';
+const practice=!little&&params.get('practice')==='meteor';
+const gauge=document.querySelector('#charge');
+function classicToggle(){
+ if(little||classicCharge<100||cutMG||![STATE.SERVE_READY,STATE.RALLY].includes(game.state))return;
+ classicArmed=!classicArmed;sfx('ui_click');
+}
+function chargeUI(){
+ if(little)return;
+ el.controls.style.visibility=classicActive?'hidden':'';gauge.hidden=!!cutMG||![STATE.SERVE_READY,STATE.RALLY,STATE.POINT_SCORED].includes(game.state);
+ const ready=classicCharge===100;
+ const label=classicArmed?'已預約 · 取消':ready?isTouchDevice?'★ 流星殺球':'★ 流星殺球 [X]':chargeTime>0?chargeNote+'  '+classicCharge+'%':'集氣  '+classicCharge+'%';
+ if(gauge.textContent!==label){
+   gauge.textContent=label;gauge.style.setProperty('--energy',classicCharge+'%');
+   gauge.classList.toggle('full',ready);gauge.setAttribute('aria-pressed',String(classicArmed));
+ }
+}
+gauge.addEventListener('click',()=>{gauge.blur();classicToggle()});
+window.addEventListener('pointerdown',e=>{
+ if(little||!classicActive||game.state!==STATE.RALLY||e.button!==0||e.target.closest('#btnPause,#btnMute'))return;
+ e.preventDefault();e.stopImmediatePropagation();classicTap=true;
+},{capture:true});
+function classicContact(c){
+ if(c===cpu){
+   incomingSpike=spikeHit;classicSave=false;classicMeteor=false;shot=null;boomMG=0;
+ }else{
+   classicSave=incomingSpike;incomingSpike=false;
+   if(classicArmed&&classicCharge===100&&game.state===STATE.RALLY){
+     classicCharge=0;classicArmed=false;classicActive=true;classicTap=false;
+     cutMG={t:0};sfx('ball_bounce',.65);
+   }
+ }
+ spikeHit=false;
+}
+function classicTiming(dt){
+ chargeTime=Math.max(0,chargeTime-dt);
+ if(!classicActive||game.state!==STATE.RALLY)return false;
+ const tapped=classicTap;classicTap=false;
+ const hit=tapped&&windowMG(cutMG.t);
+ cutMG.t+=dt;
+ if(!hit&&cutMG.t<1.78)return true;
+ classicActive=false;cutMG=null;
+ if(!hit){chargeNote='普通回擊';chargeTime=.9;return true}
+ classicMeteor=true;boomMG=.68;
+ // Lift from actual contact into an overhead strike. The AI can still defend.
+ const tx=cpu.x<950?1170:900;
+ shot={meteor:true,jump:true,x0:Math.min(ball.x,520),y0:Math.min(ball.y,236),
+   fromX:ball.x,fromY:ball.y,x1:tx,t:0,trail:[]};
+ player.poseTimer=0;player.vy=-830;player.onGround=false;
+ ball.vx=0;ball.vy=0;game.ballEventId++;sfx('player_jump');
+ return true;
+}
+function classicFlight(dt){
+ const q=shot,prev=ball.x;q.t+=dt;
+ if(q.t<.20){
+   const f=q.t/.20;
+   ball.x=q.fromX+(q.x0-q.fromX)*f;ball.y=q.fromY+(q.y0-q.fromY)*f;
+   return false;
+ }
+ if(!q.fired){
+   q.fired=true;player.poseDir=1;player.poseTimer=.30;
+   sfx('ball_hit');sfx('ball_bounce',.55,.04);game.ballEventId++;
+ }
+ q.trail.push([ball.x,ball.y]);if(q.trail.length>13)q.trail.shift();
+ const duration=.58, f=Math.min(1,(q.t-.20)/duration);
+ ball.x=q.x0+(q.x1-q.x0)*f;
+ ball.y=q.y0+(CONFIG.GROUND_Y-BR-q.y0)*f*f*f*f;
+ ball.vx=(q.x1-q.x0)/duration;ball.vy=4*(CONFIG.GROUND_Y-BR-q.y0)*f**3/duration;
+ ball.spin+=dt*22;countReturn(prev);
+ if(ball.x>NET_RIGHT+BR)resolveCharacter(cpu);
+ return classicMeteor&&f===1;
+}
+
+const windowMG=t=>t>=1.28&&t<=(little?2.11:1.70);
 function specialMG(dt){
  boomMG=Math.max(0,boomMG-dt);
- if(!little||game.state!==STATE.RALLY)return false;
+ if(!little)return classicTiming(dt);if(game.state!==STATE.RALLY)return false;
  if(!cutMG&&!usedMG&&armedMG&&game.rallyReturns>=1&&player.y<460&&player.vy<0){
    usedMG=true;cutMG={t:0,ready:!playerCtrl.hit};sfx('ball_bounce',.65);
  }
@@ -460,11 +538,16 @@ function cutArtMG(){
   g.fillStyle=i%3?'#ffffff22':'#ffda5e44';g.beginPath();g.moveTo(x,y);g.lineTo(x+300,y-39);g.lineTo(x,y+3+i%8);g.fill()
  }
  const v=sprites.chars.v?.images.jump;
- if(v)g.drawImage(v,-140+enter*24,164,790,790);
+ const hasArt=!little&&portrait.naturalWidth>0;
+ if(!hasArt&&v)g.drawImage(v,-140+enter*24,164,790,790);
  g.textAlign='center';g.lineJoin='round';
  function label(s,x,y,size,col){g.font='900 '+size+'px sans-serif';g.lineWidth=10;g.strokeStyle='#28104f';g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y)}
- g.save();g.translate(616,340);g.rotate(-.076);label('小V 必殺技',0,-64,39,'white');label('流星殺球',0,24,76,'#fff07d');label(go?'點一下！':'兩圈重合時點！',0,100,45,'white');g.restore();
+ g.save();g.translate(hasArt?634:616,340);g.rotate(-.076);label('小V 必殺技',0,-64,39,'white');label('流星殺球',0,24,76,'#fff07d');label(go?'點一下！':t>1.28?'繼續回擊':'兩圈重合時點！',0,100,45,'white');g.restore();
  g.restore(); // free the timing rings from the diagonal portrait mask
+ if(hasArt){
+   g.save();g.translate(-560*(1-enter),0);g.shadowColor='#29104099';g.shadowBlur=12;
+   g.drawImage(portrait,-27,151,560,560*2/3);g.restore()
+ }
  g.save();g.translate(1032,342);
  const radius=go?102: t>2.11?92:226-124*Math.max(0,(t-.23)/1.05);
  g.fillStyle='#180f48dd';g.beginPath();g.arc(0,0,105,0,Math.PI*2);g.fill();
@@ -564,7 +647,7 @@ function assistedStep(dt){
  return false;
 }
 window.mgScore=()=>pointsMG;
-window.mgState=()=>({special:cutMG?(windowMG(cutMG.t)?"tap":"wait"):null,meteor:!!shot?.meteor,state:game.state,left:game.score.left,right:game.score.right,target:CONFIG.TARGET_SCORE,
+window.mgState=()=>({charge:classicCharge,armed:classicArmed,special:cutMG?(windowMG(cutMG.t)?"tap":"wait"):null,meteor:!!shot?.meteor,state:game.state,left:game.score.left,right:game.score.right,target:CONFIG.TARGET_SCORE,
   mode:little?'happy':'classic',server:game.server,score:pointsMG,ready:matchAssetsReady,
   ball:{x:ball.x,y:ball.y,vx:ball.vx,vy:ball.vy},player:{x:player.x,y:player.y},
   cue:hintMG(),canHit:game.state===STATE.RALLY&&(little?hintMG():inHitRange(player)),returns:returnsMG,bonus:bonusMG});
@@ -718,6 +801,9 @@ function placeBallForServe() {
 }
 
 function startServe() {
+ classicActive=classicMeteor=classicSave=classicTap=incomingSpike=spikeHit=classicArmed=false;
+ if(practice){classicCharge=100;classicArmed=true;game.server='left'}
+
   cutMG=null;usedMG=boostMG=false;boomMG=0;armedMG=false;shot=null;smashFX=0;
   perfectMG=false;perfectFX=0;bonusMG=0;
   resetCharacter(player);
@@ -744,6 +830,7 @@ function setOpponent(id) {
 }
 
 function startMatch(opponentId) {
+  classicCharge=0;chargeTime=0;
   pointsMG=returnsMG=0;
   if (EMBED && embedState.resultSent) return;           // 冒險比賽：一張排球只比一場（不能在這裡直接再戰）
   if (opponentId) setOpponent(opponentId);
@@ -796,6 +883,7 @@ function serveBall(side, vx, vy) {
 }
 
 function playerServe() {
+  if(practice)return practiceFeed();
   if(little)return arcMG('left',true);
   let vx = CONFIG.SERVE_VX;
   if (playerCtrl.right) vx += CONFIG.SERVE_AIM_VX;
@@ -803,7 +891,13 @@ function playerServe() {
   serveBall('left', vx, CONFIG.SERVE_VY);
 }
 
+function practiceFeed(){
+ ball.x=980;ball.y=330;
+ const t=1.40;
+ serveBall('right',(player.x-ball.x)/t,(player.y-75-ball.y)/t-CONFIG.BALL_GRAVITY*t/2);
+}
 function cpuServe() {
+  if(practice)return practiceFeed();
   if(little)return arcMG('right',true);
   const vx = -(CONFIG.SERVE_VX + (Math.random() * 2 - 1) * CONFIG.CPU_SERVE_RANDOM_VX);
   const vy = CONFIG.SERVE_VY + (Math.random() * 2 - 1) * CONFIG.CPU_SERVE_RANDOM_VY;
@@ -945,6 +1039,7 @@ function doActiveHit(c, nx, ny) {
 
   if (!(little && c===cpu) && !c.onGround && relY < -0.15) {
     // 空中、球在上方 → 扣球（往下壓）
+    spikeHit=c===cpu;
     const P = CONFIG.HIT_SPIKE_POWER;
     vx = f * P * 0.86;
     let vyWanted = P * 0.42;
@@ -1018,6 +1113,7 @@ function doNormalBounce(c, nx, ny) {
 
 // v0.2.4：記下最後碰球的一方（只供疲勞計數；不影響任何物理）
 function markTouch(c) {
+  if(!little)classicContact(c);
   game.lastToucher = c === player ? 'left' : 'right';
   game.returnCounted = false;
 }
@@ -1028,6 +1124,12 @@ function countReturn(prevX) {
     game.returnCounted = true;
     game.rallyReturns++;
 
+    if(!little&&!classicMeteor){
+      const gain=classicSave?35:perfectMG?25:15;
+      chargeNote=(classicSave?'救殺':perfectMG?'完美':'回擊')+' +'+Math.min(100-classicCharge,gain);
+      classicCharge=Math.min(100,classicCharge+gain);chargeTime=1.1;
+      classicSave=false;
+    }
     returnsMG++;
     if(bonusMG<45){
       const earned=Math.min(45-bonusMG,perfectMG?15:10);
@@ -1096,6 +1198,7 @@ function stepBall(dt) {
     resolveWalls();
     resolveNet(prevX);
     resolveCharacter(player);
+    if(classicActive){resolveNet(prevX);return false;}
     resolveCharacter(cpu);
     resolveNet(prevX); // 角色把球推向網時再確認一次
     clampBallSpeed();
@@ -1362,7 +1465,7 @@ function fixedUpdate(dt) {
       updateAI(dt);
       updateCharacter(player, dt, true, true);
       updateCharacter(cpu, dt, true, true);
-      if (little?assistedStep(dt):stepBall(dt)) scorePoint(ball.x < CONFIG.NET_X ? 'right' : 'left');
+      if (little?assistedStep(dt):classicMeteor?classicFlight(dt):stepBall(dt)) scorePoint(ball.x < CONFIG.NET_X ? 'right' : 'left');
       break;
     }
     case STATE.POINT_SCORED: {
@@ -1386,7 +1489,7 @@ function canPause() {
 
 function pauseGame() {
   if (!canPause()) return;
-  game.pausedFrom = game.state;
+  classicTap=false;game.pausedFrom = game.state;
   game.state = STATE.PAUSED;
   clearAllInputs();
   showOverlay('pause');
@@ -2010,7 +2113,7 @@ function drawChar(c) {
 }
 
 function drawBall() {
-  if(little&&shot?.jump&&game.state===STATE.RALLY){
+  if((little||classicMeteor)&&shot?.jump&&game.state===STATE.RALLY){
     ctx.save();ctx.lineCap="round";
     shot.trail.forEach(([x,y],i)=>{
       ctx.globalAlpha=.055*(i+1);ctx.fillStyle=shot.meteor?(i%2?"#ff7318":"#ffe42e"):ball.vx>0?"#fff794":"#e3fcff";
@@ -2186,9 +2289,12 @@ function render() {
   drawChar(cpu);
   drawBall();
   if (game.state !== STATE.TITLE) drawHUD();
-  if(little&&params.get('preview')==='meteor'&&game.state===STATE.SERVE_READY){
-    const saved=cutMG;cutMG={t:(performance.now()%2110)/1000};cutArtMG();cutMG=saved;
-  }else if(little&&game.state===STATE.RALLY)cutArtMG();
+  if(params.get('preview')==='meteor'&&game.state===STATE.SERVE_READY){
+    const saved=cutMG;cutMG={t:(performance.now()%(little?2110:1700))/1000};cutArtMG();cutMG=saved;
+  }else if(game.state===STATE.RALLY)cutArtMG();
+  chargeUI();
+  if(practice&&!cutMG&&canPause())bannerText('必殺練習 · 按擊後原地接球',700,'#371959',24);
+  if(!little&&game.state===STATE.SERVE_READY&&!practice)bannerText('滿氣後點左上角或按 X，下一次接球發動',695,'#371959',24);
   if (debugOn) drawDebug();
 }
 
@@ -2407,6 +2513,10 @@ for (const ev of ['pointerdown', 'keydown', 'touchend']) {
 
 // ---- 鍵盤 ----
 window.addEventListener('keydown', (e) => {
+  if(!little&&e.code==='KeyX'){e.preventDefault();if(!e.repeat)classicToggle();return}
+  if(classicActive&&game.state===STATE.RALLY&&e.code==='Space'){
+    e.preventDefault();if(!e.repeat)classicTap=true;return;
+  }
   // 選角畫面：← → 選擇，Enter／Space 確認
   if (game.state === STATE.TITLE) {
     if (document.querySelector('#loading:not([hidden])'))return;
