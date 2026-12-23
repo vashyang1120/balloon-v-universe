@@ -106,7 +106,7 @@ article h2{color:#622da2}article .row{margin:1em 0}
 .review .mark:after{font-size:clamp(10px,2.4vmin,17px);width:1.32em;height:1.32em;border:1px solid white;left:100%;top:48%}
 .review .mark.high:after{top:auto;bottom:48%}
 .review .mark.west:after{left:auto;right:100%}
-</style>
+.duo.review #side,.duo.review #help{display:none}.duo #clock{color:#ffe990;font-weight:bold;white-space:nowrap}.duo #tally{display:flex;gap:1.2vmin;justify-content:center}</style>
 <main><header><div class=brand><img alt="" src="../volleyball/assets/characters/v/v_volleyball_win.webp"><div><em>小V</em>找找島</div></div><div id=status><div id=stageNo></div><div id=place></div></div><nav><button id=mode>歡樂版</button><button id=menu aria-label="遊戲選單"><svg viewBox="0 0 24 24"><path stroke="white" stroke-linecap="round" stroke-width="3" d="M4 5h16M4 12h16M4 19h16"/></svg></button></nav></header>
 <section id=pair><figure><canvas width=960 height=700 aria-label="第一張圖"></canvas></figure><figure><canvas width=960 height=700 aria-label="第二張圖"></canvas></figure></section>
 <footer><div id=side></div><button id=two><svg viewBox="0 0 32 28"><circle cx="10" cy="8" r="6"/><circle cx="23" cy="9" r="5"/><path d="M0 25a10 10 0 0120 0ZM22 25q0-6-4-9 12-3 14 9Z"/></svg>雙人搶答</button><section><div id=dots></div><div id=tally><span id=count></span><span id=score></span><span id=clock></span><div id=notice role=status></div></div></section><nav><button id=zoom aria-label="同步放大"><svg viewBox="0 0 24 24" fill="none" style="fill:none;stroke:white;stroke-width:3"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22M6 10h8M10 6v8"/></svg></button><button id=help class=gold>提示</button></nav><button hidden id=next class=gold>下一關 ›</button></footer></main>
@@ -187,12 +187,12 @@ function edit(g,x,y,r,k){
 function hud(){document.body.classList.toggle('duo',duo);$('two').hidden=duo;
  $('stageNo').textContent='第 '+(level+1)+' 關　/　4';$('place').textContent=img()[0];$('score').textContent='★ '+points;$('count').textContent='找出 '+targets().length+' 處不同'
  $('dots').innerHTML=targets().map((_,i)=>solved.has(i)?'<b>★</b>':'<span>★</span>').join('')
- $('mode').textContent=(classic?'經典':'歡樂')+'版 ▾';$('clock').textContent=classic?Math.ceil(time)+' 秒':''
+ $('mode').textContent=(classic?'經典':'歡樂')+'版 ▾';$('clock').textContent=(classic||duo)&&!revealing?Math.ceil(time)+' 秒':''
  if(duo){let vertical=innerHeight>innerWidth;$('side').textContent=(vertical?'上':'左')+'隊 '+wins[0];$('help').textContent=(vertical?'下':'右')+'隊 '+wins[1];$('mode').textContent='雙人版 ▾'}else $('help').textContent='提示'
 }
 function marks(){
  panels.forEach(p=>{p.querySelectorAll('.mark').forEach(e=>e.remove());targets().forEach(([x,y,r],i)=>{
- if(!solved.has(i)&&!clues.has(i)&&!revealing)return;let e=document.createElement('div');e.className='mark'+(solved.has(i)?'':' hint');e.style.cssText='left:'+(x-img()[1])/4.8+'%;top:'+(y-img()[2])/3.5+'%;width:'+r/2.4+'%;aspect-ratio:1';if(revealing&&!solved.has(i)){e.className='mark missing';e.dataset.num=missed.indexOf(i)+1}if(y-img()[2]>290)e.classList.add('high');if(x-img()[1]>425)e.classList.add('west');if(duo)e.dataset.w=claim.get(i)?.side;p.append(e)})})
+ if(!solved.has(i)&&!clues.has(i)&&!revealing)return;let e=document.createElement('div');e.className='mark'+(solved.has(i)?'':' hint');e.style.cssText='left:'+(x-img()[1])/4.8+'%;top:'+(y-img()[2])/3.5+'%;width:'+r/2.4+'%;aspect-ratio:1';if(revealing&&!solved.has(i)){e.className='mark missing';e.dataset.num=missed.indexOf(i)+1}if(y-img()[2]>290)e.classList.add('high');if(x-img()[1]>425)e.classList.add('west');if(duo&&solved.has(i))e.dataset.w=claim.get(i)?.side;p.append(e)})})
 }
 let zoomed=false,drag=null,dx=0,dy=0
 function transform(){
@@ -236,14 +236,14 @@ function reveal(){
  active=false;revealing=true;resetZoom();time=0;hud()
  missed=chosen.map((_,i)=>i).filter(i=>!solved.has(i))
  document.body.classList.add('review')
- $('clock').textContent='';$('notice').textContent='紅圈是答案';$('count').textContent='還有 '+missed.length+' 處'
+ $('clock').textContent='';$('notice').textContent=duo?'時間到！紅圈是答案':'紅圈是答案';$('count').textContent='還有 '+missed.length+' 處'
  $('next').textContent=level===3?'看成績 ›':'下一關 ›';$('next').hidden=false
  play(420);marks()
 }
 $('next').onclick=()=>{if(!revealing)return;if(level<3){level++;begin()}else{revealing=false;finish(true)}}
 
 function begin(){
- clearTimeout(timer);revealing=false;sequence++;resetZoom();drawSet();document.body.classList.remove('review');$('next').hidden=true;waiting=false;claim.clear();locked=[0,0];solved.clear();clues.clear();marks();time=[75,70,65,60][level];hud();$('sheet').hidden=true
+ clearTimeout(timer);revealing=false;sequence++;resetZoom();drawSet();document.body.classList.remove('review');$('next').hidden=true;waiting=false;claim.clear();locked=[0,0];solved.clear();clues.clear();marks();time=duo?45:[75,70,65,60][level];hud();$('sheet').hidden=true
  $('notice').textContent=duo?'只點自己這一邊！':'兩邊都能點';$('help').disabled=duo
  panels.forEach((p,n)=>{let g=p.firstChild.getContext('2d');g.setTransform(2,0,0,2,0,0);g.drawImage(sprites.map,img()[1],img()[2],480,350,0,0,480,350);g.translate(-img()[1],-img()[2])
  targets().forEach(([x,y,r,k,side],i)=>{if(side===n)edit(g,x,y,r,k)})})
@@ -265,6 +265,7 @@ function mark(i,side,stamp){
  if(duo&&solved.size!==targets().length)$('notice').textContent=(side?'藍隊':'橘隊')+'找到！';if(solved.size===targets().length){resetZoom();active=false;waiting=true;$('help').disabled=true;timer=setTimeout(()=>{waiting=false;if(++level<4)begin();else{level=3;finish(true)}},1300)}
 }
 panels.forEach((p,side)=>p.firstChild.onpointerdown=e=>{if(zoomed)return;
+ if(duo&&active)tick()
  if((!active&&!(duo&&waiting))||e.button!==0||e.timeStamp<locked[side])return
  e.preventDefault()
  let t=p.firstChild.getBoundingClientRect(),x=(e.clientX-t.left)*480/t.width+img()[1],y=(e.clientY-t.top)*350/t.height+img()[2]
@@ -279,7 +280,7 @@ function btn(id,txt,c=''){return '<button class="'+c+'" id="'+id+'">'+txt+'</but
 function resume(){last=performance.now();$('sheet').hidden=true;active=true}
 function menu(){
  if(!ready||waiting||!active)return
- resetZoom();modal('小V找找島','<p>歡樂版 3～5 處，不限時<br>經典版 5～8 處，75 秒逐關縮短至 60 秒</p><p>自己找到 +10 分，使用提示 +5 分<br>經典版點錯扣 2 秒，時間到公布答案</p><div class=row>'+btn('easy','重開歡樂版')+btn('hard','重開經典版')+btn('battle','雙人搶答')+'</div><div class=row>'+btn('audio',sound?'靜音':'開啟音效')+btn('rank','排行榜')+btn('go','繼續玩','gold')+'</div>')
+ resetZoom();modal('小V找找島','<p>歡樂版 3～5 處，不限時<br>經典版 5～8 處，75 秒逐關縮短至 60 秒</p><p>自己找到 +10 分，使用提示 +5 分<br>經典版點錯扣 2 秒<br>雙人每關 45 秒，限時模式到時公布答案</p><div class=row>'+btn('easy','重開歡樂版')+btn('hard','重開經典版')+btn('battle','雙人搶答')+'</div><div class=row>'+btn('audio',sound?'靜音':'開啟音效')+btn('rank','排行榜')+btn('go','繼續玩','gold')+'</div>')
  $('battle').onclick=()=>start(false,true);$('rank').hidden=duo;$('easy').onclick=()=>start(false);$('hard').onclick=()=>start(true);$('go').onclick=resume;$('rank').onclick=()=>board(false);$('audio').onclick=()=>{sound=!sound;$('audio').textContent=sound?'靜音':'開啟音效';play(680)}
 }
 $('menu').onclick=$('mode').onclick=menu
@@ -298,8 +299,9 @@ function finish(win){
  modal(win?'四關完成！':'時間到！','<p>★ '+points+' 分　·　'+(classic?'經典版':'歡樂版')+'</p><div class=row><input id=nick placeholder="綽號（可略過）" maxlength=8>'+btn('save','登上本機榜')+'</div><div class=row>'+btn('again','再玩一次','gold')+btn('swap',classic?'玩歡樂版':'玩經典版')+'</div>')
  $('again').onclick=()=>start(classic);$('swap').onclick=()=>start(!classic);$('save').onclick=()=>{let n=$('nick').value.trim();if(!n){$('nick').focus();return}try{let list=scores();localStorage.setItem(key(),JSON.stringify([...list.filter(([a])=>a!==n),[n,Math.max(points,list.find(([a])=>a===n)?.[1]||0)]].sort((a,b)=>b[1]-a[1]).slice(0,5)));board(true)}catch{$('save').textContent='無法儲存'}}
 }
-document.onvisibilitychange=()=>{if(document.hidden&&classic&&active)menu()}
-setInterval(()=>{if(!active||!classic)return;let now=performance.now();time=Math.max(0,time-(now-last)/1000);last=now;hud();if(time<=0)reveal()},200)
+document.onvisibilitychange=()=>{if(document.hidden&&(classic||duo)&&active)menu()}
+function tick(){if(!active||!(classic||duo))return;let now=performance.now();time=Math.max(0,time-(now-last)/1000);last=now;hud();if(time<=0)reveal()}
+setInterval(tick,100)
 async function init(){
  try{await Promise.all([load('map','../../assets/universe_map_bg.png'),...['v','orange','orange_king','scorpion'].map(n=>load(n,'../volleyball/assets/characters/'+n+'/'+n+'_volleyball_'+(n==='v'?'win':'idle')+'.webp'))]);ready=true;begin()}
  catch{$('notice').textContent='圖片載入失敗';$('help').textContent='重新載入';$('help').onclick=()=>location.reload()}
