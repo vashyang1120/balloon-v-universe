@@ -19,7 +19,7 @@ test("all game pages and shared SDK are locked to the test Worker", async () => 
   const prodApi = "https://balloon-v-universe-api.vashyang1120.workers.dev";
   const prodSDK = "https://vashyang1120.github.io/balloon-v-universe/universe/shared/universe-sdk.js";
   const html = '<html><head><script src="' + prodSDK + '"></script></head></html>';
-  const pages = ["index.html", "universe/tetris/index.html", "universe/rhythm/index.html", "universe/quiz/index.html"];
+  const pages = ["mini-games/volleyball/play.html", "mini-games/balloon-pop/index.html", "index.html", "universe/tetris/index.html", "universe/rhythm/index.html", "universe/quiz/index.html"];
   for (const page of pages) await put(universe, page, html);
   for (const file of ["audio.js","dialogue.js","identity.js","lobby-launch.js","main.js","onboarding.js",
     "player-store.js","rpg-actor.js","rpg-text.js","style.css","zones.js","assets/image.txt"]) await put(universe, file);

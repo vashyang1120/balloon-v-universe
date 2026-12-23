@@ -39,6 +39,10 @@ export async function buildStaging({ universe, adventure, output, web, api }) {
   }
   await mkdir(target);
   for (const path of hubFiles) await cp(resolve(roots[0], path), resolve(target, path), { recursive: true });
+  const pop = "mini-games/balloon-pop";
+  if ((await readdir(resolve(roots[0], "mini-games"))).includes("balloon-pop")) {
+    await cp(resolve(roots[0], pop), resolve(target, pop), { recursive: true });
+  }
   for (const path of rushFiles) await cp(resolve(roots[1], path), resolve(target, path), { recursive: true });
   await cp(resolve(roots[1], "assets"), resolve(target, "assets"), { recursive: true, force: false, errorOnExist: false });
 
