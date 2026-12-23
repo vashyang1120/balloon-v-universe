@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>氣球排球｜MG-02 Test 1</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css?v=0.2.4-test-1">
+<style>#loading{position:fixed;inset:0;z-index:20;background:linear-gradient(#2a1c4e,#140e28);color:#fff3c4;text-align:center}
+#scene{position:absolute;inset:0;margin:auto;width:min(100vw,177.7778dvh);aspect-ratio:16/9;container-type:inline-size}
+#scene:not(.painted)::after{content:"";position:absolute;left:16%;right:16%;top:65%;height:3%;background:#ffffff29;border-radius:10px}
+#scene canvas{position:absolute;inset:0;cursor:auto}
+#scene h1,#scene output,#copy,#scene nav{position:absolute;left:50%;transform:translateX(-50%);margin:0}
+#scene h1{top:4%;font-size:3.25cqw;color:#f8f0ff;white-space:nowrap}
+#scene output{top:68.4%;font:900 2.6cqw system-ui}
+#copy{top:75.5%;width:89%;height:22.5%;background:#ffffff12;border:1px solid #ffffff24;border-radius:2cqw;display:grid;align-content:center;padding:0 2.1cqw}
+#copy h2{margin:0 0 .3cqw;color:#ffd879;font-size:2.3cqw}
+#copy p{margin:0;font-size:2.20cqw;line-height:1.34;text-wrap:balance;color:#fff7e0}
+#scene nav{left:88%;top:2%;font-size:1.9cqw;width:21%;color:#ffe7aa}
+#scene nav button{color:#462468;display:block;margin:.65em auto}
+#failure{position:absolute;inset:0;background:#21183cf5;display:grid;place-content:center}
+#failure a{color:white;padding:1em}
+[hidden],#overlayTitle{display:none!important}#loading button{border:0;background:#fff;padding:.45em .9em;border-radius:2em}#failure{z-index:100}#copy p{margin:0}#rewardBox{font-weight:bold;color:#542389}</style></head>
+<body>
+  <div id="stage">
+    <!-- 畫布填滿整個畫面；遊戲世界維持 16:9 顯示在中央 -->
+    <canvas id="court"></canvas>
+
+    <!-- 遊戲世界範圍（用來放比賽中的按鈕） -->
+    <div id="game">
+      <button id="btnPause" class="hud-btn hidden" type="button" aria-label="暫停">❚❚</button>
+    </div>
+    <button id="btnMute" class="mute-btn" type="button" aria-label="靜音">🔊</button>
+
+    <!-- 選角畫面 -->
+    <div id="overlayTitle" class="overlay">
+      <div class="panel panel-select">
+        <h1>氣球排球</h1>
+        <p class="sub">選擇你的對手・三位全部開放</p>
+        <div id="cards" class="cards"></div>
+        <p class="help-line">
+          <span>電腦：← → 移動・↑ 跳躍・Space 擊球／發球・P 暫停・M 靜音</span>
+          <span>手機：左下 ◀ ▶ ▲・右下 跳／擊</span>
+        </p>
+        <p class="rule">先得 5 分獲勝・第一球由小V發球・<span id="versionTag"></span></p>
+      </div>
+    </div>
+
+    <!-- 暫停畫面 -->
+    <div id="overlayPause" class="overlay hidden">
+      <div class="panel">
+        <h2>暫停中</h2>
+        <button id="btnResume" class="big-btn" type="button">繼續遊戲</button>
+        <button id="btnPauseTitle" class="mid-btn" type="button">回到選單</button>
+      </div>
+    </div>
+
+    <!-- 結算畫面 -->
+    <div id="overlayOver" class="overlay overlay-over hidden">
+      <div class="panel panel-over">
+        <h2 id="overTitle">小V 獲勝！</h2>
+        <p id="overVs" class="vs"></p>
+        <p id="overScore" class="final-score">5 : 0</p>
+        <div id="rewardBox" class="reward"></div>
+        <div class="btn-row">
+          <button id="btnAgain" class="big-btn" type="button">再戰一次</button>
+          <button id="btnChange" class="mid-btn" type="button">回到選單</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 手機虛擬按鍵：直接疊在畫面上 -->
+    <div id="controls" class="hidden" aria-hidden="true">
+      <div class="ctrl-pad" data-side="left"></div>
+      <div class="ctrl-pad" data-side="right"></div>
+      <div class="ctrl-btn" data-side="left" data-cmd="jump">▲</div>
+      <div class="ctrl-btn" data-side="left" data-cmd="left">◀</div>
+      <div class="ctrl-btn" data-side="left" data-cmd="right">▶</div>
+      <div class="ctrl-btn" data-side="right" data-cmd="jump">跳</div>
+      <div class="ctrl-btn ctrl-hit" data-side="right" data-cmd="hit">擊</div>
+    </div>
+
+    <!-- 直向提示 -->
+    <div id="rotateHint" class="hidden">
+      <div class="rotate-icon">📱↻</div>
+      <p>請將手機轉為橫向遊玩</p>
+    </div>
+
+    <!-- 讀取手機安全區域用（不顯示） -->
+    <div id="safeProbe"></div>
+  </div>
+
+<div id="loading" data-game="volleyball" data-scripts="0">
+<div id="scene"><canvas width="1920" height="1080"></canvas>
+<h1>氣球排球</h1><output>0%</output><div id="copy"><h2>遊戲背後的故事</h2><p>在小V老師的氣球課上，我們一起用長條氣球做排球！</p></div>
+<nav hidden>驗收預覽<button>暫停</button><button>切換內容</button></nav></div>
+<div id="failure" hidden>載入遇到問題<button onclick="location.reload()">再試一次</button><a href="./" id="safe">回遊戲選單</a></div></div>
+<script>window.loadFailure=()=>document.querySelector('#failure').hidden=false</script><script src="loading.js" onerror="loadFailure()"></script><script src="main.js" onerror="loadFailure()"></script></body></html>
