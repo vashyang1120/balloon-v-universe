@@ -628,12 +628,12 @@ window.addEventListener('pointerdown',e=>{
  if(little||!classicActive||game.state!==STATE.RALLY||e.button!==0||e.target.closest('#btnPause,#btnMute'))return;
  e.preventDefault();e.stopImmediatePropagation();classicTap=true;
 },{capture:true});
-function classicContact(c){
+function classicContact(c,activeHit){
  if(c===cpu){
    incomingSpike=spikeHit;classicSave=false;classicMeteor=false;shot=null;boomMG=0;
  }else{
    classicSave=incomingSpike;incomingSpike=false;
-   if(classicArmed&&classicCharge===100&&game.state===STATE.RALLY){
+   if(activeHit&&classicArmed&&classicCharge===100&&game.state===STATE.RALLY){
      classicCharge=0;classicArmed=false;classicActive=true;classicTap=false;
      cutMG={t:0};sfx('ball_bounce',.65);
    }
@@ -1262,7 +1262,7 @@ function doActiveHit(c, nx, ny) {
   c.poseTimer = CHARACTER_VISUAL_CONFIG.DIVE_POSE_TIME;
   sfx('ball_hit');
   c.touchCooldown = CONFIG.TOUCH_COOLDOWN;
-  markTouch(c);
+  markTouch(c,true);
   game.ballEventId++;
 }
 
@@ -1296,8 +1296,8 @@ function doNormalBounce(c, nx, ny) {
 }
 
 // v0.2.4：記下最後碰球的一方（只供疲勞計數；不影響任何物理）
-function markTouch(c) {
-  if(!little){classicContact(c);if(c===cpu)challenge()}
+function markTouch(c,activeHit=false) {
+  if(!little){classicContact(c,activeHit);if(c===cpu)challenge()}
   game.lastToucher = c === player ? 'left' : 'right';
   game.returnCounted = false;
 }
@@ -2481,10 +2481,12 @@ function render() {
     const saved=cutMG;cutMG={t:(performance.now()%(little?2110:1700))/1000};cutArtMG();cutMG=saved;
   }else if(game.state===STATE.RALLY)cutArtMG();
   chargeUI();
-  if(practice&&!cutMG&&canPause())bannerText('必殺練習 · 按擊後原地接球',700,'#371959',24);
+  if(!little&&!cutMG&&!venom&&classicArmed&&game.state===STATE.RALLY)
+    bannerText('球靠近時按「擊」或空白鍵',690,'#371959',26);
+  if(practice&&game.state===STATE.SERVE_READY)bannerText('按「擊」開始餵球',690,'#371959',24);
   drawDefense();
   if(drill&&game.state===STATE.SERVE_READY)bannerText('防禦練習 · 按擊開始',690,'#451957',27);
-  if(!little&&!drill&&game.state===STATE.SERVE_READY&&!practice)bannerText('滿氣後點左上角或按 X，下一次接球發動',695,'#371959',24);
+  if(!little&&!drill&&game.state===STATE.SERVE_READY&&!practice)bannerText('滿氣後點左上角或按 X 預約，再主動擊球',695,'#371959',24);
   if (debugOn) drawDebug();
 }
 
