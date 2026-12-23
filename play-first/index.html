@@ -2,7 +2,7 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
-<title>氣球小V遊戲宇宙｜Integration Test 1 · MG-02 Test 7</title>
+<title>氣球小V遊戲宇宙｜Play First Test 8 · 打地鼠與排球</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#24336c;background:radial-gradient(circle,#fff9 1.5px,transparent 2px) 0 0/4vh 4vh,linear-gradient(#80dafe,#e3fcff 68%,#aff1e4);font:bold clamp(15px,2.55vmin,30px) "Microsoft JhengHei",sans-serif;text-align:center}
 body:before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse 24% 23% at 0 60%,white 60%,transparent 61%),radial-gradient(ellipse 22% 30% at 100% 32%,#fff 60%,transparent 61%);z-index:-1;opacity:.58}
@@ -378,10 +378,13 @@ function clearUI(){
 }
 async function next(){
  if(!real||!backend)return clearUI()
+ if(next.pending)return
+ next.pending=true
  const done=backend.nextPlayer()
- const t=epoch;busy('正在換人…')
+ const t=epoch;panel('busy','<strong>正在換人…</strong><div class="meter"></div>')
  try{await done;if(t===epoch)home(live)}
  catch{if(t===epoch)panel('error','請連線後再換人'+btn('再試一次','next()'))}
+ finally{next.pending=false}
 }
 const changeBtn=()=>btn('下一位玩家','next()');
 const controls=()=>row(btn('再玩一次','start()','primary')+btn('玩其他遊戲','home()')+btn('探索宇宙','explore()')+(live?changeBtn():''));
@@ -390,7 +393,7 @@ document.onfullscreenchange=()=>{gamePort?.fullscreen(!!document.fullscreenEleme
 
 function settings(){
  if(real){
-  panel('settings','<strong>隔離測試 · 氣球打地鼠</strong><small>請只使用化名。找回玩家需要原裝置的授權。</small>'+row(btn('返回','home()')+(player?btn('授權其他裝置','transfer()','on'):'')+changeBtn()))
+  panel('settings','<strong>隔離測試 · 氣球打地鼠與氣球排球</strong><small>請只使用化名。找回玩家需要原裝置的授權。</small>'+row(btn('返回','home()')+(player?btn('授權其他裝置','transfer()','on'):'')+changeBtn()))
   return
  }
  panel('settings','<strong>工作人員 · 模擬測試</strong><label>結算情境　<select id="testCase">'+Object.entries(tests).map(([k,v])=>'<option value="'+k+'" '+(k===scenario?'selected':'')+'>'+v+'</option>').join('')+'</select></label><label>打地鼠入口　<select id="layout"><option value="A">A · 直接選玩法</option><option value="B" '+(entry==='B'?'selected':'')+'>B · 兩張選擇卡</option></select></label><small>此處只切換原型與測試資料</small>'+row(btn('返回','home()')+btn('套用','applySettings()','primary')))
@@ -450,7 +453,11 @@ async function start(i=game){
   if(i===8&&real&&data.opponentId!==opponentId)fail('BINDING');
   run={...body,...data,id:ids[i],level:ranked(i)?level:'demo',board:ranked(i)?boardKey(level):ids[i]};
   await mount(run)
- }catch(e){if(ticket===epoch)panel('error','遊戲暫時無法開啟'+btn('回首頁','home()'))}
+ }catch(e){
+  if(ticket!==epoch)return
+  if(e.code==='RESET_PENDING')return panel('error','請先完成換人'+btn('重新連線','next()'))
+  panel('error',(e.retryable?'連線中斷，請重新連線後再試':'遊戲暫時無法開啟')+row(btn('重試','start('+i+')','primary')+btn('回首頁','home()')))
+ }
 }
 const tokens=['🟦','🎵','', '⭐','','','🎈','🐹','🏐','🐱','🌻'];
 function draw(change=false){
@@ -531,7 +538,7 @@ async function submitName(fresh){
   if(t!==epoch)return;
   if(!['PROFILE','TAKEN','PROOF_REQUIRED','OFFLINE','SERVER'].includes(e.code))return resetError(e);
   const a=selected;identify(fresh);pick(a);document.querySelector('input').value=name; if(e.code==='PROFILE'||e.retryable){document.querySelector('#msg').textContent=e.retryable?'網路異常，請再試一次':'請用文字或數字當暱稱';return}
-  document.querySelector('#msg').textContent=fresh?'這組名字和頭像有人用了，換一個或返回找回玩家':'找不到這組名字和頭像，請確認或返回略過'
+  document.querySelector('#msg').textContent=fresh?'這組名字和頭像有人用了，換一個或返回找回玩家':e.code==='PROOF_REQUIRED'?'請核對暱稱和頭像，並重新取得 60 秒授權碼':'找不到這組名字和頭像，請確認或返回略過'
  }
 }
 function adjust(){requestAnimationFrame(()=>document.querySelector('input:focus')?.scrollIntoView({block:'center'}))}
@@ -728,7 +735,11 @@ async function restore(){
    player=rank.me;receipt=rank;ranks(rank)
   }else if(backend.hasGrant?.()){player={};save()}
   else result()
- }catch{if(t===epoch)panel('error','無法恢復這一局'+btn('重試','restore()')+changeBtn())}
+ }catch(e){
+  if(t!==epoch)return
+  if(['RUN','EXPIRED','REVOKED'].includes(e.code))return panel('error','這一局已過期'+btn('重新開始','next()','primary'))
+  panel('error','無法恢復這一局'+btn('重試','restore()')+changeBtn())
+ }
 }
 window.addEventListener('pageshow',e=>{if(e.persisted&&backend)restore()})
 boot()

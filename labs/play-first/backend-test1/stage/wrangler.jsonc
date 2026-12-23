@@ -1,0 +1,18 @@
+{
+  "name": "balloon-v-playfirst-test8",
+  "main": "worker.mjs",
+  "compatibility_date": "2025-11-18",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {"PF_ENV": "playfirst-test8", "PF_ORIGIN": ""},
+  "assets": {
+    "directory": "./.generated/public",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "durable_objects": {"bindings": [{"name":"LAB","class_name":"PlayFirstTest8"}]},
+  "migrations": [{"tag":"playfirst-test8-v1","new_sqlite_classes":["PlayFirstTest8"]}]
+}
