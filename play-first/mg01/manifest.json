@@ -412,5 +412,20 @@
       "phase": "preload"
     }
   ],
-  "version": "MG01-Test2"
+  "version": "MG01-Test3",
+  "loading": {
+    "origin": "c1b152cf23fd5e1ded74a772f61bce0610bf0e3a",
+    "paths": [
+      "rpg-continent1-universe/main.js",
+      "assets/adventure/entry-reliability.js"
+    ],
+    "graphics": [
+      "media/t2/scorpion.webp",
+      "media/t2/hammer.webp"
+    ],
+    "scripts": [
+      "shared/loading.js",
+      "shared/menu.js"
+    ]
+  }
 }

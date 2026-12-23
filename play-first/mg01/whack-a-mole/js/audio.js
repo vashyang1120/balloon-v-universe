@@ -136,7 +136,9 @@
   }
 
   // delaySec：延後播放（只在遊戲已結束時使用，例如第 30 秒讓金槌結束音先響）
+  var effectsEnabled=true;
   function play(key, delaySec) {
+    if(!effectsEnabled)return;
     var def = A.SFX[key];
     if (!def) return;
     var now = performance.now();
@@ -211,6 +213,7 @@
     g.linearRampToValueAtTime(1, t + CD.duckSec + 0.12);
   }
   function tone(kind) {
+    if(!effectsEnabled)return;
     if (!ctx || !master) return;
     try {
       if (ctx.state === 'suspended') ctx.resume();
@@ -283,7 +286,7 @@
       bgm: bgm.status + (bgm.el && !bgm.el.paused ? '・播放中' : ''),
       bgmSrc: bgm.src,
       bgmTime: bgm.el ? +bgm.el.currentTime.toFixed(2) : null,
-      voices: totalVoices,
+      music: !bgm.el?.muted, effects:effectsEnabled, voices: totalVoices,
       sfx: status
     };
   }
@@ -302,6 +305,7 @@
     lastPlay={};
   }
   WAM.Audio = {
+    controls(music,effects){bgm.el.muted=!music; effectsEnabled=effects; if(!effects)clearVoices()},
     unlock,clearVoices,dispose:function(){
       clearVoices(); bgmStop();
       if(bgm.el){if(bgm.el.src.startsWith('blob:'))URL.revokeObjectURL(bgm.el.src);bgm.el.removeAttribute('src');bgm.el.load()}

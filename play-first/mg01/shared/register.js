@@ -16,22 +16,22 @@
         try{
           const win=iframe.contentWindow
           session=win.miniSession
-          if(!session)throw Error('MG-01 unavailable')
+          if(!session&&!win.loadingFailed)throw Error('MG-01 unavailable')
           win.addEventListener('mini-game',({detail:e})=>{
             if(closed||resetting)return
             if(e.op==='ready')resolve()
+            if(e.op==='exit'&&!e.runId){reject(Error('MG-01 cancelled'));return}
             if(e.op==='error')reject(Error('MG-01 load failed'))
             if(['start','replay','finish','exit','next'].includes(e.op))send(structuredClone(e))
           })
-          if(session.state==='home')resolve()
-          if(session.state==='failed')reject(Error('MG-01 load failed'))
+          if(session?.state==='home')resolve()
         }catch(err){reject(err)}
       }
       iframe.src=url.href
       root.replaceChildren(iframe)
     })
     const port={
-      start(m=modeId){return !closed&&m===modeId&&session.start(m)},
+      start(m=modeId,ticket){return !closed&&m===modeId&&session.start(m,ticket)},
       pause(){if(!closed)session.pause('host')},
       resume(){if(!closed)session.resume()},
       nextPlayer(){if(!closed){resetting=true;try{session.nextPlayer()}finally{resetting=false}}},
