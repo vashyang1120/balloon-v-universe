@@ -554,6 +554,7 @@ function drawDefense(){
      g.font='900 '+size+'px system-ui';g.strokeStyle='#200e41';g.lineWidth=10;g.strokeText(msg,x,y);g.fillStyle=color;g.fillText(msg,x,y)
    }
    text6('蠍子怪出招！',602,252,37,'#ffb9ec');text6('毒蠍突襲',602,336,74,'#fff095');
+   if(t>1.7){g.restore();return} // 判定結束，保留立繪與招式名，隱藏操作提示。
    text6(go?'快點防禦！':'兩圈重合時點！',602,434,43,go?'#75fff7':'white');
    g.translate(cx,cy);
    g.beginPath();g.arc(0,0,97,0,Math.PI*2);g.fillStyle='#092f59';g.fill();
