@@ -421,7 +421,7 @@ if(little) CONFIG.TARGET_SCORE=3;
 let pointsMG=0, perfectMG=false, perfectFX=0, returnsMG=0, bonusMG=0;
 // Assisted rallies. Each defender needs to reach the actual ball.
 let cutMG=null,usedMG=false,boostMG=false,boomMG=0;
-const windowMG=t=>t>=.65&&t<=1.48;
+const windowMG=t=>t>=1.28&&t<=2.11;
 function specialMG(dt){
  boomMG=Math.max(0,boomMG-dt);
  if(!little||game.state!==STATE.RALLY)return false;
@@ -435,7 +435,7 @@ function specialMG(dt){
    q.ready=false;
    if(windowMG(q.t)){boostMG=true;cutMG=null;return false}
  }
- if(q.t>=1.58)cutMG=null;
+ if(q.t>=2.22)cutMG=null;
  return true;
 }
 function cutArtMG(){
@@ -463,11 +463,23 @@ function cutArtMG(){
  if(v)g.drawImage(v,-140+enter*24,164,790,790);
  g.textAlign='center';g.lineJoin='round';
  function label(s,x,y,size,col){g.font='900 '+size+'px sans-serif';g.lineWidth=10;g.strokeStyle='#28104f';g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y)}
- g.save();g.translate(667,340);g.rotate(-.076);label('小V 必殺技',0,-64,39,'white');label('流星殺球',0,24,83,'#fff07d');label(go?'點一下！':'等金圈亮起',0,100,51,'white');g.restore();
- g.translate(1070,337);
- for(const r of [99,go?104+6*Math.sin(t*16):100+85*Math.max(0,1-t/.65)]){
-  g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.strokeStyle=go?'#ffed40':'#fffb';g.lineWidth=go?11:5;g.shadowBlur=go?23:0;g.shadowColor='#ffb400';g.stroke()
+ g.save();g.translate(616,340);g.rotate(-.076);label('小V 必殺技',0,-64,39,'white');label('流星殺球',0,24,76,'#fff07d');label(go?'點一下！':'兩圈重合時點！',0,100,45,'white');g.restore();
+ g.restore(); // free the timing rings from the diagonal portrait mask
+ g.save();g.translate(1032,342);
+ const radius=go?102: t>2.11?92:226-124*Math.max(0,(t-.23)/1.05);
+ g.fillStyle='#180f48dd';g.beginPath();g.arc(0,0,105,0,Math.PI*2);g.fill();
+ function ring(r,col,w){
+   g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.strokeStyle='#261349';g.lineWidth=w+6;g.stroke();
+   g.strokeStyle=col;g.lineWidth=w;g.stroke()
  }
+ ring(102,'#ffd44b',10);
+ g.shadowColor=go?'#ffbe00':'#29eaff';g.shadowBlur=16;
+ ring(radius,go?'#fff76b':'#51faff',go?18:10);
+ g.fillStyle='#fff';
+ for(let i=0;i<8;i++){
+   g.rotate(Math.PI/4);g.beginPath();g.moveTo(radius-7,0);g.lineTo(radius+14,-10);g.lineTo(radius+14,10);g.fill()
+ }
+ g.shadowBlur=0;
  if(sprites.ball.img)g.drawImage(sprites.ball.img,-80,-80,160,160);
  g.restore()
 }
@@ -2174,7 +2186,9 @@ function render() {
   drawChar(cpu);
   drawBall();
   if (game.state !== STATE.TITLE) drawHUD();
-  if(little&&game.state===STATE.RALLY)cutArtMG();
+  if(little&&params.get('preview')==='meteor'&&game.state===STATE.SERVE_READY){
+    const saved=cutMG;cutMG={t:(performance.now()%2110)/1000};cutArtMG();cutMG=saved;
+  }else if(little&&game.state===STATE.RALLY)cutArtMG();
   if (debugOn) drawDebug();
 }
 

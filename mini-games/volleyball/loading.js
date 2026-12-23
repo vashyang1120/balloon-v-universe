@@ -1,16 +1,29 @@
 // Adapted from AdventureEntry.volley and advLoadRender, Adventure c1b152c.
 (()=>{
 
+// Precompute small rotating sprites from the actual woven balloon.
+const source=new Image(),frames=[];
+source.onload=()=>{
+ for(let i=0;i<24;i++){
+   const c=document.createElement('canvas');c.width=c.height=42;
+   const a=c.getContext('2d');a.imageSmoothingQuality='high';a.translate(21,21);a.rotate(i*Math.PI/12);
+   a.drawImage(source,-21,-21,42,42);frames.push(c)
+ }
+}
+source.src='assets/volleyball_ball.webp'
 function volley(g,b,p,ms){
- const tile=5,x=Math.round((b.x+b.w*p)/tile)*tile
- const y=b.y-30-Math.round(4*Math.abs(Math.sin(3*Math.PI*p))*8)*tile
- g.fillStyle='#a392ce';g.fillRect(b.x,b.y-9,b.w,4)
- g.fillStyle='#ebdcff';g.fillRect(475,b.y-105,10,96)
- for(let i=0;i<6;i++)g.fillRect(465,b.y-105+15*i,30,5)
- const colors=['','#fff4be','#ff7d93','#60d7f7','#53377b']
- const rows=['000444000','004111400','041133340','421133334','422133114','422211114','042221140','004222400','000444000']
- g.save();g.translate(x,y);g.rotate(Math.floor(p*32)*Math.PI/2)
- rows.forEach((row,j)=>[...row].forEach((c,i)=>{if(c!=='0'){g.fillStyle=colors[c];g.fillRect(i*tile-22,j*tile-22,tile,tile)}}))
+ const x=Math.round(b.x+b.w*p),y=Math.round(b.y-39-142*Math.abs(Math.sin(3*Math.PI*p)))
+ const mid=b.x+b.w/2,floor=b.y-12,top=floor-83;
+ g.fillStyle='#a392ce';g.fillRect(b.x,floor,b.w,2);
+ g.fillStyle='#c6beef';for(let i=0;i<=9;i++)g.fillRect(mid-26,top+9*i,52,1.5);
+ for(let i=-3;i<=3;i++)g.fillRect(mid+i*8,top,1.5,83);
+ for(const dx of [-29,26]){
+  g.fillStyle='#956cca';g.fillRect(mid+dx-1,top-6,6,89);
+  for(let n=0;n<9;n++){g.fillStyle=n%2?'#ff94bb':'#fff4cd';g.fillRect(mid+dx,top-6+n*10,4,9)}
+ }
+ g.fillStyle='#fff4eb';g.fillRect(mid-29,top,59,4)
+ g.save();g.imageSmoothingEnabled=false;
+ if(frames.length)g.drawImage(frames[Math.floor(p*96)%24],x-32,y-32,64,64);
  g.restore()
 }
 const games={
@@ -48,7 +61,7 @@ function paint(now){
  ctx.fillStyle=grad;ctx.fillRect(x,y,w*p,h)
  ctx.restore();ctx.strokeStyle='#ffffff70';ctx.stroke()
  config.draw?.(ctx,bar,p,elapsed,st)
- const value=Math.floor(p*100)+'%'
+ const value=Math.floor(p*100+1e-8)+'%'
  if(pct.textContent!==value)pct.textContent=value
  const fact=(Math.floor(elapsed/8500)+tip)%2
  const text=fact?(config[mode]||config.fact):config.story

@@ -11,7 +11,7 @@
 <style>#loading{position:fixed;inset:0;z-index:20;background:linear-gradient(#2a1c4e,#140e28);color:#fff3c4;text-align:center}
 #scene{position:absolute;inset:0;margin:auto;width:min(100vw,177.7778dvh);aspect-ratio:16/9;container-type:inline-size}
 #scene:not(.painted)::after{content:"";position:absolute;left:16%;right:16%;top:65%;height:3%;background:#ffffff29;border-radius:10px}
-#scene canvas{position:absolute;inset:0;cursor:auto}
+#scene canvas{width:100%;height:100%;display:block;position:absolute;inset:0;cursor:auto}
 #scene h1,#scene output,#copy,#scene nav{position:absolute;left:50%;transform:translateX(-50%);margin:0}
 #scene h1{top:4%;font-size:3.25cqw;color:#f8f0ff;white-space:nowrap}
 #scene output{top:68.4%;font:900 2.6cqw system-ui}
@@ -97,4 +97,4 @@
 <h1>氣球排球</h1><output>0%</output><div id="copy"><h2>遊戲背後的故事</h2><p>在小V老師的氣球課上，我們一起用長條氣球做排球！</p></div>
 <nav hidden>驗收預覽<button>暫停</button><button>切換內容</button></nav></div>
 <div id="failure" hidden>載入遇到問題<button onclick="location.reload()">再試一次</button><a href="./" id="safe">回遊戲選單</a></div></div>
-<script>window.loadFailure=()=>document.querySelector('#failure').hidden=false</script><script src="loading.js" onerror="loadFailure()"></script><script src="main.js?v=mg02-test3" onerror="loadFailure()"></script></body></html>
+<script>window.loadFailure=()=>document.querySelector('#failure').hidden=false</script><script src="loading.js?v=mg02-test4" onerror="loadFailure()"></script><script src="main.js?v=mg02-test4" onerror="loadFailure()"></script></body></html>
