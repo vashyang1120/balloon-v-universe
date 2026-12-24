@@ -11,11 +11,11 @@ $('main').className=p;$('#red').textContent=s.scores[0];$('#blue').textContent=s
 $('#menu').textContent=(s.arena?'擂台 '+s.streak+' 勝':'第 '+s.round+' / 5 關')+'　'+s.title+(['wait','fake','go','cinema'].includes(p)?'　暫停':'')
 $('#monster').hidden=!s.monster||p!=='fake'
 $('#goal').innerHTML=[3,5].includes(s.round)&&['wait','fake','go'].includes(p)?'<span><i style="background:'+colors[s.target][1]+'"></i>只打'+colors[s.target][0]+'球</span>':''
-let start=p==='ready'&&s.round===1&&s.champ===null&&!s.ready.some(Boolean)
+let start=!location.search.includes('show=win')&&p==='ready'&&s.round===1&&s.champ===null&&!s.ready.some(Boolean)
 $('h1').textContent=start?'氣球神槍手':s.headline
 $('#hint').textContent=start?'一人一邊，按準備\n看到「射擊！」再按一次':p==='end'?s.hint+'\n下方是本場最快反應':s.hint
 $('#options').replaceChildren()
-if(start)option(s.arena?'改玩五回合':'切換擂台賽',()=>duel.reset(!s.arena))
+if(location.search.includes('show=win'))option('開始對決',()=>location.href=location.pathname);if(start)option(s.arena?'改玩五回合':'切換擂台賽',()=>duel.reset(!s.arena))
 if(p==='paused'){option('繼續',()=>duel.resume());option('重新開始',()=>duel.reset(s.arena))}
 if(p==='end'){option(s.arena?'下一位挑戰':'再比一次',()=>duel.next());option('回首頁',()=>duel.reset(false))}
 buttons.forEach((b,i)=>{

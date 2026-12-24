@@ -45,6 +45,7 @@ window.audioDuel=(()=>{
       if(p==='fake') play('boing',.76,s.monster?.77:s.color?1.24:1);
       if(p==='go')play('bell',.93);
       if(p==='result'&&s.scores?.some((v,i)=>v>prev?.scores[i]))play('cheer',.38,1.16,0,.24);
+      if(p==='result'&&s.winner>=0){play('boing',.24,2.1,0,.51);play('pop',.54,.66,0,1.36);play('bell',.28,1.7,0,2.2)}
       if(p==='end')play('cheer',.94,.97);
       if(p==='cinema')play('boing',.36,.55);
     }

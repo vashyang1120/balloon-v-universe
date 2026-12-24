@@ -120,7 +120,7 @@
     }
     Object.assign(s,{phase:'result',color:null,monster:false});
     paint();
-    after(2350,advance);
+    after(s.winner<0?2350:3100,advance);
   }
   function advance(){
     if(s.round<5) return prepare(s.round+1);
@@ -153,3 +153,15 @@
   window.duel={press,reset,pause,resume,next(){if(s.phase==='end')newMatch()}};
   reset();
 })();
+// Isolated showcase. No scores stored or submitted.
+if(new URLSearchParams(location.search).get('show')==='win'){
+ const base={round:1,title:'勝利演出',scores:[0,0],ready:[false,false],best:[null,null],arena:false,shots:[null,null],hint:'按準備看演出',headline:'勝利演出',phase:'ready',winner:null}
+ let running=false
+ const start=()=>{if(running)return;running=true;let i=0
+ function play(){draw({...base,phase:'wait',headline:'準備…',hint:'',winner:null})
+ setTimeout(()=>draw({...base,phase:'result',winner:i,shots:i?[290,160]:[160,290],headline:i?'藍隊得分！':'紅隊得分！',hint:'勝利演出'}),920)
+ setTimeout(()=>{i=1-i;play()},4400)}
+ play()}
+ window.duel={press:start,pause(){},resume(){},reset(){location.href=location.pathname}}
+ draw(base)
+}
