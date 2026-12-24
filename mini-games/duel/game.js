@@ -1,4 +1,4 @@
-// 氣球神槍手 · Test 1 — shared tablet, one attempt per player and round.
+// 氣球神槍手 · Test 2 — shared tablet, one attempt per player and round.
 (() => {
   'use strict';
   const titles = ['神速拔槍','別被騙了','認清目標','搗蛋橘子怪','終極對決'];
@@ -69,7 +69,7 @@
         after(jitter(600,950),()=>wait(false));
       });
     }
-    wait(true);
+    if(s.round===5){s.phase='cinema';s.headline='終極對決';s.hint='';paint();after(2900,()=>{opened=performance.now()+320;wait(true)})}else wait(true);
   }
   function signal(){
     Object.assign(s,{phase:'go',color:s.target,monster:false,headline:'射擊！',hint:'快按！',goAt:performance.now()});
@@ -139,7 +139,7 @@
     paint();
   }
   function pause(){
-    if(!['go','wait','fake','result'].includes(s.phase))return;
+    if(!['go','wait','fake','cinema','result'].includes(s.phase))return;
     pausedFrom=s.phase;
     stop();
     s.phase='paused';s.headline='暫停';s.hint='兩隊準備好再繼續';

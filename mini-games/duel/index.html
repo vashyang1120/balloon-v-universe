@@ -1,88 +1,45 @@
-<!doctype html><html lang="zh-Hant"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>氣球神槍手 · 小V的西部嘉年華</title>
+<!DOCTYPE html><html lang="zh-Hant"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>氣球神槍手 · 夕陽對決</title>
 <style>
 @font-face{font-family:V;src:url(V.woff)}
-*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#191022;display:grid;place-items:center;height:100dvh;color:#fff7dc;text-align:center;font:900 2.7vmin/1.25 V,sans-serif;overflow:hidden}
-main{position:relative;width:min(100vw,200dvh);height:min(100dvh,65vw);container-type:size;background:linear-gradient(transparent 45%,#1f061d99),url(west.webp) center 35%/cover;overflow:hidden;isolation:isolate}
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+body{margin:0;background:#210f21;display:grid;place-items:center;height:100dvh;color:#fff7db;text-align:center;font:900 3vmin V,sans-serif;overflow:hidden}
+main{position:relative;width:min(100vw,177.78dvh);height:min(100dvh,56.25vw);container-type:size;overflow:hidden;isolation:isolate;background:#692b22}
+canvas{position:absolute;inset:0;width:100%;height:100%}
 button{cursor:pointer;font:inherit;color:inherit;border:none}
-.left{--c:#ee3557;--b:#951635;--h:#ff985a;left:3%}.right{--c:#1371ea;--b:#202284;--h:#48eaff;right:3%}
-.team,.fire,.chip,.board{position:absolute;border:.5cqh solid #ffdc86;box-shadow:0 0 0 .45cqh #502234,0 .9cqh 0 #492137,0 1.4cqh 2cqh #310e2977;text-shadow:0 .3cqh .2cqh #531832}
-.team,.fire{background:linear-gradient(var(--h),var(--c) 48%,var(--b));border-radius:5cqh}
-.team{top:4%;width:23%;font-size:3.8cqh;padding:1.1cqh;display:flex;align-items:center;justify-content:space-evenly}
-.team b{background:#23152fa8;border-radius:3cqh;min-width:7cqh;color:#ffec89;font-size:4.5cqh;padding:0 1.5cqh}
-.fire{bottom:5%;height:20%;width:27%;font-size:6cqh;z-index:3;border-radius:10cqh;box-shadow:0 .9cqh var(--b),0 1.5cqh #451b32,0 2cqh 2cqh #24112688,inset 0 .7cqh #fff7}
-.fire:active,.chip:active{transform:translateY(.7cqh)}
-.fire small{font-size:2.8cqh;padding-left:1cqh}
-img{pointer-events:none}
-.gun{position:absolute;bottom:17%;width:26%;transform:rotate(-14deg);filter:drop-shadow(0 1cqh .5cqh #32142888)}
-.gun.left{transform:scaleX(-1) rotate(-14deg);filter:url(#ruby) drop-shadow(0 1cqh .5cqh #32142888)}
-.pop{animation:kick .24s ease-out}@keyframes kick{50%{translate:0 -3cqh;scale:1.11}}
-.chip{top:3%;left:50%;transform:translateX(-50%);padding:.9cqh 2.8cqh;border-radius:6cqh;background:#391833;font-size:2.75cqh;white-space:nowrap}
-.chip:active{transform:translate(-50%,.5cqh)}
-.board{left:29%;width:42%;top:50%;border-radius:3cqh;background:linear-gradient(#693141,#37172d);padding:2.3cqh .5cqh;font-size:3cqh}
-h1{margin:0;color:#ffde69;font-size:6.1cqh;line-height:1.3;letter-spacing:.05em;text-shadow:0 .45cqh #b73f21,0 .8cqh #31162a}
-#hint{margin-top:1.4cqh;white-space:pre-line;line-height:1.5}
-#options{position:absolute;bottom:5%;left:31%;width:38%;display:flex;justify-content:center;gap:1.4cqh}
-#options button{border:solid .4cqh #ffedb1;border-radius:4cqh;padding:1.6cqh 2cqh;color:#571c21;background:linear-gradient(#fff4ac,#ffab35);box-shadow:0 .65cqh #a43e24,0 1cqh #47172c;font-size:3cqh}
+.left{--c:#dc2431;--b:#741224;--h:#ff9452;left:3%}.right{--c:#096ed9;--b:#16216a;--h:#56e2ff;right:3%}
+.score,.fire,.chip,#options button{position:absolute;border:.43cqh solid #ffe099;box-shadow:0 0 0 .42cqh #572032,0 .84cqh 0 #551a23,0 1.4cqh 2cqh #310e2955;text-shadow:0 .32cqh .2cqh #320d24}
+.score,.fire{background:linear-gradient(var(--h),var(--c) 46%,var(--b));border-radius:6cqh}
+.score{top:2%;width:19%;height:9%;font-size:3.6cqh;display:flex;align-items:center;justify-content:space-evenly}
+.score b{background:#30162dba;border-radius:4cqh;min-width:6cqh;color:#fff7ac;font-size:4.5cqh;padding:0 1.5cqh}
+.fire{bottom:3%;height:15%;width:29%;font-size:5.6cqh;letter-spacing:.06em;border-radius:10cqh;box-shadow:0 .8cqh var(--b),0 1.4cqh #451b32,0 2cqh 2cqh #24112688,inset 0 .7cqh #fff7}
+.fire:active{transform:translateY(.8cqh)}
+small{font-size:2.8cqh;vertical-align:middle;padding-left:1cqh}
+.chip{top:2.4%;padding:.7cqh 1.6cqh;border-radius:6cqh;background:#36192c;font-size:2.75cqh;white-space:nowrap}
+#menu{left:50%;transform:translateX(-50%)}
+#mute{left:24%}
+#scene{position:absolute;top:46%;left:50%;width:39%;transform:translate(-50%,-50%);pointer-events:none}
+h1{margin:0;color:#fff0a8;font-size:7.3cqh;letter-spacing:.01em;line-height:1.3;paint-order:stroke fill;-webkit-text-stroke:.95cqh #551429;text-shadow:0 .75cqh #a53624,0 1.15cqh #461328,0 1.5cqh 1cqh #412}
+#hint{display:inline-block;background:#37132ced;padding:.9cqh 1.8cqh;border-radius:2cqh;margin-top:2cqh;font-size:3cqh;white-space:pre-line;line-height:1.45}
+#options,#goal{position:absolute;bottom:5%;left:32%;width:36%;display:flex;justify-content:center;gap:1.5cqh}
+#options button{position:static;border-radius:4cqh;padding:1.3cqh 2cqh;color:#571c21;background:linear-gradient(#fff4ac,#ffab35);font-size:3cqh;text-shadow:none}
 #options button+button{background:#46223e;color:white}
-.ball{position:absolute;top:18%;left:24%;translate:-50%;height:24%;aspect-ratio:.86;border-radius:50% 50% 48% 48%;background:radial-gradient(ellipse at 28% 23%,white 3%,transparent 12%),radial-gradient(circle at 40% 35%,#fff6,transparent 48%),var(--ball);box-shadow:inset -1cqh -2cqh 3cqh #37042055,inset 0 0 1cqh white,0 0 0 .6cqh ivory,0 1cqh 2cqh #40182290}
-.ball:after{content:"";position:absolute;top:99%;left:44%;border:1.8cqh solid transparent;border-bottom-color:var(--ball);border-top:0}
-#monster{position:absolute;top:13%;height:38%;left:50%;translate:-50%}
-#goal{position:absolute;left:50%;translate:-50%;top:80%;font-size:3.6cqh;padding:1cqh 2cqh;background:#33152e;border-radius:4cqh}
+#monster{position:absolute;left:50%;top:24%;height:29%;transform:translateX(-50%);animation:hop .42s ease-in-out infinite alternate}
+@keyframes hop{to{translate:0 -5cqh;rotate:6deg}}
+#goal span{font-size:3.6cqh;padding:.8cqh 2cqh;background:#33152e;border-radius:4cqh}
 #goal i{display:inline-block;width:3.6cqh;height:3.6cqh;border-radius:50%;border:.35cqh solid white;vertical-align:middle;margin-right:.8cqh}
-.go .board{background:#005b4b;border-color:#fff690;box-shadow:0 0 5cqh #ffdd56}
-.go h1{font-size:8cqh;color:white;text-shadow:0 .6cqh #073738}
-.result .gun,.end .gun{opacity:.65}
-.result .fire,.end .fire{font-size:4.3cqh}
-#rotate{display:none}
+.go h1{font-size:10cqh;color:white;-webkit-text-stroke:1.2cqh #00684b;text-shadow:0 1cqh #063}
+.go #scene,.fake #scene{top:64%}
+.go .fire{outline:.65cqh solid #fff195}
+.result .fire,.end .fire{font-size:4.4cqh}
+.cinema #scene,.cinema .score,.cinema .fire,#rotate{display:none}
 @media(pointer:coarse){small{display:none}}
 @media(orientation:portrait){#rotate{display:block;position:fixed;top:9vh;font-size:5vw}}
-.burst{animation:burst .32s forwards}
-@keyframes burst{0%{scale:1}35%{scale:1.2}100%{scale:1.65;opacity:0;box-shadow:0 0 0 1cqh gold; background:transparent}}
-@media(min-aspect-ratio:17/10){.gun{width:22%;bottom:14%}}
 </style>
-<svg width="0" height="0" style="position:absolute"><filter id="ruby" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 1.24 0 0 0 1 0 0 0 1 0 0 0 0 0 0 0 1 0"/></filter></svg>
-<div id="rotate">把平板橫過來，一人一邊！</div>
-<main><div class="team left">紅隊<b id="red"></b></div><div class="team right">藍隊<b id="blue"></b></div>
-<button class="chip" id="menu"></button>
-<img src="gun.png" class="gun left"><img src="gun.png" class="gun right">
-<div id="target" hidden><div class="ball"></div><div class="ball" style="left:76%"></div></div><img id="monster" src="orange.webp" hidden>
-<div class="board"><h1></h1><div id="hint"></div></div><div id="goal" hidden></div>
-<button class="fire left"></button><button class="fire right"></button><div id="options"></div></main>
-<script>
-const $=s=>document.querySelector(s),fires=document.querySelectorAll('.fire'),guns=document.querySelectorAll('.gun')
-let state,ac
-function unlock(){try{ac??=new AudioContext();if(ac.state==='suspended')ac.resume()}catch{}}
-function ping(hz,d=.14){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);o.frequency.value=hz;g.gain.value=.12;g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}
-const colors={red:['紅','#f41c40'],blue:['藍','#146bff'],green:['綠','#05ae58'],yellow:['黃','#ffce00']}
-function option(txt,fn){let b=document.createElement('button');b.textContent=txt;b.onclick=()=>{unlock();fn()};$('#options').append(b)}
-function show(t){return typeof t==='number'?(t/1000).toFixed(3)+' 秒':t==='early'?'搶跑！':t==='miss'?'沒打到':'等待中'}
-window.draw=s=>{
-let p=s.phase,prev=state;state=s;$('main').className=p
-$('#red').textContent=s.scores[0];$('#blue').textContent=s.scores[1]
-$('#menu').textContent=(s.arena?'擂台 '+s.streak+' 勝':'第 '+s.round+' / 5 關')+'　'+s.title+(['ready','wait','fake','go'].includes(p)?'　暫停':'')
-$('#target').hidden=(p==='result'?prev?.phase!=='go'||!s.shots.some(x=>typeof x==='number'):!s.color||!['go','fake'].includes(p));if(s.color)$('#target').style.setProperty('--ball',colors[s.color][1])
-$('#monster').hidden=!s.monster
-$('#goal').hidden=![3,5].includes(s.round)||!['wait','fake','go'].includes(p)
-if(s.target)$('#goal').innerHTML='<i style="background:'+colors[s.target][1]+'"></i>只打'+colors[s.target][0]+'球'
-let start=p==='ready'&&s.round===1&&s.champ==null&&!s.ready.some(Boolean)
-$('h1').textContent=start?'氣球神槍手':s.headline
-$('#hint').textContent=start?'一人一邊，按準備\n看到「射擊！」再按一次':(p==='end'?s.hint+'\n下方是本場最快反應':s.hint)
-$('#options').replaceChildren()
-if(start)option(s.arena?'改玩五回合':'切換擂台賽',()=>duel.reset(!s.arena))
-if(p==='paused'){option('繼續',()=>duel.resume());option('重新開始',()=>duel.reset(s.arena))}
-if(p==='end'){option(s.arena?'下一位挑戰':'再比一次',()=>duel.next());option('回首頁',()=>duel.reset(false))}
-fires.forEach((b,i)=>{
-let hit=s.shots[i]!=null
-b.innerHTML=(p==='end'?(s.best[i]===null?'未命中':show(s.best[i])):p==='ready'?(s.ready[i]?'已準備':'準備'):hit?show(s.shots[i]):p==='paused'?'暫停':'射擊')+(!hit&&p==='ready'?'<small>'+(i?'L':'A')+'</small>':'')
-document.querySelectorAll('.ball')[i].classList.toggle('burst',typeof s.shots[i]==='number')
-if(hit&&prev?.shots[i]==null&&s.shots[i]!=='miss'){guns[i].classList.remove('pop');void guns[i].offsetWidth;guns[i].classList.add('pop');ping(s.shots[i]==='early'?112:580)}
-})
-if(prev?.phase!==p){if(p==='go')ping(980,.32);if(p==='end'||p==='result')ping(750,.35)}
-}
-function press(i,e){unlock();duel.press(i,e.timeStamp)}
-fires.forEach((b,i)=>b.onpointerdown=e=>{e.preventDefault();if(!e.button)press(i,e)})
-onkeydown=e=>{if(!e.repeat&&['KeyA','KeyL'].includes(e.code))press(+ (e.code==='KeyL'),e)}
-$('#menu').onclick=()=>state.phase==='paused'?duel.resume():duel.pause()
-document.onvisibilitychange=()=>{if(document.hidden)duel.pause()}
-</script><script src="game.js"></script></html>
+<div id=rotate>把平板橫過來，一人一邊！</div>
+<main><canvas width="1254" height="706"></canvas>
+<div class="score left">紅隊<b id=red>0</b></div><div class="score right">藍隊<b id=blue>0</b></div>
+<button class=chip id=menu></button><button class=chip id=mute>音效開</button>
+<img id=monster src=orange.webp hidden>
+<div id=scene><h1>氣球神槍手</h1><div id=hint>西部小鎮準備中…</div></div>
+<div id=goal></div><button class="fire left" disabled>準備</button><button class="fire right" disabled>準備</button><div id=options></div></main>
+<script src="rig.js"></script><script src="sound.js"></script><script src="stage.js"></script></html>
