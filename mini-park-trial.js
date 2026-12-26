@@ -1,8 +1,9 @@
-/* Mini Park T1. Only run inside the explicit lobby sandbox. */
+/* Mini Park T2. Only run inside the explicit lobby sandbox. */
 (function () {
   "use strict";
   if (!window.PlayerStore || !window.PlayerStore.sandbox ||
-      new URLSearchParams(location.search).get("miniPark") !== "t1") return;
+      !["t1","t2"].includes(new URLSearchParams(location.search).get("miniPark"))) return;
+  const trial2 = new URLSearchParams(location.search).get("miniPark") === "t2";
   const map = document.getElementById("mapStage");
   if (!map) return;
   const gate = document.createElement("button");
@@ -48,10 +49,28 @@
     link.textContent = label;
     dialog.querySelector("nav").append(link);
   }
+  if (trial2) {
+    dialog.querySelector("small").textContent="同分頁切換，按「回大廳」返回。測試榜不會發放 V 幣。";
+    dialog.querySelectorAll("a").forEach(link=>{
+      const game = new URL(link.href).searchParams.get("game");
+      const local = new URL("labs/park/event23/index.html?sandbox=1&from=lobby-t2",location.href);
+      if (game) local.searchParams.set("game", game);
+      link.href=local.href;
+      link.target="_self";
+      link.onclick=e=>{
+        e.preventDefault();
+        if(window.BalloonUniverse.isPlayerLoading())return;
+        const player=window.BalloonUniverse.getPlayer();
+        if(player)sessionStorage.setItem('park.t2.player', player.playerId);
+        else sessionStorage.removeItem('park.t2.player');
+        location.assign(local.href);
+      };
+    });
+  }
   gate.onclick = function () {
     const player = window.BalloonUniverse.getPlayer();
     dialog.querySelector("p").textContent = (player && player.id ? "大廳玩家 " + player.id : "歡迎訪客") +
-      " · 本次以訪客試玩";
+      (trial2 && player ? " · 沿用大廳測試身分" : " · 本次以訪客試玩");
     dialog.showModal();
   };
   dialog.onclose = () => gate.focus();
