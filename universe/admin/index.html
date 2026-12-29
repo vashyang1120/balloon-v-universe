@@ -55,7 +55,7 @@
 </head>
 <body>
 <main>
-  <h1>遊戲宇宙 成績管理</h1>
+  <h1>遊戲宇宙管理</h1>
   <p class="sub">管理員專用：玩家管理中心、成績審核、V幣帳本、收藏、CSV 匯出。所有動作都由伺服器驗證管理員身份（Google 登入＋伺服器管理員名單）後才執行；這個頁面本身沒有任何密碼。</p>
 
   <section class="card">
@@ -69,12 +69,18 @@
   </section>
 
   <div id="adminArea" class="hidden">
-<section class="card">
-<h2>九款遊戲｜通行證活動紀錄</h2>
-<div class="row"><label>台灣日期 <input type="date" id="day69"></label><select id="game69" aria-label="遊戲篩選"><option value="">全部遊戲</option><option value="tetris">方塊</option><option value="quiz">問答</option><option value="rhythm">節奏</option><option value="adventure">派對島</option><option value="pop">氣球碰碰樂</option><option value="mole">氣球打地鼠</option><option value="volley">氣球排球</option><option value="duel">氣球神槍手</option><option value="spot">小V找找島</option></select><button id="query69">查詢</button></div>
-<p id="status69" role="status">可查詢當日開始及結算。名次為目前最佳，問答採年級累計榜。訪客未綁定時請查看活動榜。</p>
-<div style="overflow:auto;max-height:55vh"><table><thead><tr><th>時間</th><th>玩家</th><th>遊戲</th><th>模式</th><th>狀態</th><th>本局分數</th><th>目前名次</th></tr></thead><tbody id="results69"></tbody></table></div></section>
-    <h2 class="group">A. 玩家管理中心</h2>
+<section class="card" id="reports74">
+<h2>遊玩紀錄與統計</h2>
+<div class="row" id="views74">
+<button data-view="all">遊玩紀錄</button><button data-view="guest">訪客</button><button data-view="boards">排行榜</button><button data-view="roles">角色人氣</button>
+<button data-jump="fGame">成績審核</button><button data-jump="wallet74">V幣帳本</button><button data-jump="pExact">玩家管理</button></div>
+<div class="row" style="margin-top:14px"><label id="date74">台灣日期<input type="date" id="day69"></label><label id="until74" hidden>至<input type="date" id="end74"></label><label>遊戲<select id="game69" aria-label="遊戲篩選"><option value="">全部遊戲</option><option value="tetris">方塊</option><option value="quiz">問答</option><option value="rhythm">節奏</option><option value="adventure">派對島</option><option value="pop">氣球碰碰樂</option><option value="mole">氣球打地鼠</option><option value="volley">氣球排球</option><option value="duel">氣球神槍手</option><option value="spot">小V找找島</option></select></label>
+<label id="boardLabel74" hidden>分榜<select id="board74"></select></label>
+<label id="dimLabel74" hidden>版本<select id="dim74"><option value="">全部</option><option>2D</option><option>3D</option></select></label>
+<button id="query69">查詢</button></div>
+<p id="status69" role="status"></p>
+<div style="overflow:auto;max-height:55vh"><table><thead id="head74"></thead><tbody id="results69"></tbody></table></div></section>
+<style>#reports74 [hidden]{display:none!important}#views74 button:not([aria-pressed=true]){background:#efe9fc;color:#573d89}#reports74 th{position:sticky;top:0;background:#f4efff;z-index:1}#reports74 td,#reports74 th{white-space:nowrap;padding:9px}#reports74 select{max-width:70vw}#reports74 td button{padding:5px 10px}#reports74 td meter{margin-left:10px;accent-color:#794cce}#reports74 .row{align-items:end}#reports74 label{display:grid;gap:5px}</style>    <h2 class="group">A. 玩家管理中心</h2>
     <section class="card">
       <h2>搜尋玩家</h2>
       <div class="row">
@@ -196,7 +202,7 @@
 
 
     <section class="card">
-      <h2>V幣帳本查詢與全體匯出<span class="scope all">全體</span></h2>
+      <h2 id="wallet74">V幣帳本查詢與全體匯出<span class="scope all">全體</span></h2>
       <div class="row">
         <label>playerId<input id="wPlayer" placeholder="p_…" maxlength="22" autocomplete="off"></label>
         <button id="btnLedger" type="button">查詢</button>
@@ -234,6 +240,6 @@
     </section>
   </div>
 </main>
-<script type="module" src="admin.js?v=69"></script>
+<script type="module" src="admin.js?v=74"></script>
 </body>
 </html>

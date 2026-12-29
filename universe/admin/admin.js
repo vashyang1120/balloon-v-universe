@@ -422,37 +422,98 @@ async function download(path, fallbackName, statusId) {
 }
 
 /* ---------- 登入 ---------- */
-let version69=0;
-async function activity69(){
- const v=++version69,day=$("day69").value,game=$("game69").value,tbody=$("results69");
- tbody.replaceChildren();$("status69").textContent="查詢中…";
- try{
-  const d=await api("GET","/v1/admin/activity?"+new URLSearchParams({from:day,to:day,gameId:game}));
-  if(v!==version69)return;
-  if(d.unavailable)throw Error(d.unavailable);
-  $("status69").textContent=d.participantCount+" 位玩家，"+d.rows.length+" 筆紀錄。名次顯示目前最佳，問答採年級累計榜。";
-  for(const r of d.rows){
-   const tr=document.createElement("tr");
-   const label=r.kind==="started"?"開始":({accepted:"已入帳",rejected:"未通過",pending_review:"待審核"})[r.status]||r.status;
-   [fmt(r.time),r.name||r.playerId,GAME[r.gameId],r.mode||r.boardId,label,r.score??"—"].forEach(x=>cell(tr,x));
-   const td=cell(tr,"—");
-   if(r.status==="accepted"&&r.boardId){
-    const btn=document.createElement("button");btn.textContent="查名次";
-    btn.onclick=async()=>{
-     btn.disabled=true;
-     try{
-      const res=await fetch(API_BASE+"/v1/leaderboards/"+encodeURIComponent(r.gameId)+"/"+encodeURIComponent(r.boardId)+"?limit=1&playerId="+encodeURIComponent(r.playerId),{cache:"no-store",credentials:"omit"});
-      const data=await res.json();if(!data.ok)throw Error();
-      if(v===version69)td.textContent=data.data.me?"第 "+data.data.me.rank+" 名 · "+data.data.me.score+" 分":"尚未上榜";
-     }catch{btn.disabled=false;btn.textContent="重試";}
-    };td.replaceChildren(btn);
-   }
-   tbody.append(tr);
+let version69=0,view74="all",catalog74=null;
+const cast74={v:"小V老師",girl:"唱跳姐姐",scorpio:"蠍子小V",scorpion:"蠍子怪",orange:"橘子怪",orange_king:"橘子王",blue:"氣球姐姐",dada:"Dada",eva:"Eva",koko:"Koko",jb:"JB",may:"May"};
+async function extra74(q){
+ const user=auth?.currentUser;if(!user)throw Error("請先登入");
+ const r=await fetch("https://balloon-v-universe.sunlitgnat34.chatgpt.site/v1/reports74?"+q,{headers:{Authorization:"Bearer "+await user.getIdToken()},redirect:"error",cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(18000)});
+ if(!r.ok)throw Error("訪客與選角統計暫時無法讀取");
+ return r.json()
+}
+function init74(){
+ $("end74").value=$("day69").value;
+ for(const b of $("views74").querySelectorAll("button"))b.onclick=()=>{
+  if(b.dataset.jump){
+   if(b.dataset.jump==="fGame")$("fGame").value=$("game69").value;
+   $(b.dataset.jump).scrollIntoView({block:"center"});return
   }
- }catch(e){if(v===version69)$("status69").textContent=e.message;}
+  view74=b.dataset.view;activity69()
+ };
+ for(const id of ["game69","dim74","board74","day69","end74"])$(id).onchange=activity69;
+ $("query69").onclick=activity69
+}
+async function activity69(){
+ const v=++version69,day=$("day69").value,tbody=$("results69"),msg=$("status69"),roles=view74==="roles",boards=view74==="boards",guest=view74==="guest",g=$("game69");
+ for(const b of $("views74").querySelectorAll("[data-view]"))b.setAttribute("aria-pressed",String(view74===b.dataset.view));
+ $("until74").hidden=$("dimLabel74").hidden=!roles;$("date74").hidden=boards;$("boardLabel74").hidden=!boards;
+ g.options[0].disabled=boards;
+ if(boards&&!g.value)g.value="tetris";
+ if(roles&&g.value!=="volley")g.value="volley";
+ for(const o of g.options)o.disabled=roles?o.value!=="volley":boards&&!o.value;
+ const game=g.value;
+ tbody.replaceChildren();$("head74").replaceChildren();msg.textContent="查詢中…";
+ function row(...values){const tr=tbody.insertRow();for(const x of values)cell(tr,x);return tr}
+ function header(...keys){const tr=document.createElement("tr");$("head74").replaceChildren(tr);for(const k of keys){const th=document.createElement("th");th.textContent=k;tr.append(th)}}
+ function action(td,name,fn){const b=document.createElement("button");b.textContent=name;b.onclick=fn;td.replaceChildren(b)}
+ try{
+ if(roles){
+  const to=$("end74").value;if(!day||!to||to<day||Date.parse(to)-Date.parse(day)>365*86400000)throw Error("請選擇 1 至 366 天");
+  const d=await extra74(new URLSearchParams({from:day,to,gameId:game,only:"roles"}));
+  if(v!==version69)return;
+  const dim=$("dim74").value.toLowerCase(),counts=new Map(Object.keys(cast74).filter(k=>dim!=="3d"||!["scorpio","scorpion","orange","orange_king"].includes(k)).map(k=>[k,[0,0,0]]));
+  let total=0;
+  for(const r of d.roles){if(dim&&!r.mode.includes(dim))continue;
+   if(!counts.has(r.role))counts.set(r.role,[0,0,0]);
+   counts.get(r.role)[r.cpu?2:r.mode.startsWith("duo")?1:0]+=r.n;if(!r.cpu)total+=r.n}
+  header("人氣","角色","玩家選用","選用比例","單人","雙人","CPU 出場");
+  let i=0,rank=0,prev=-1;
+  for(const [k,[a,b,c]] of [...counts].sort((x,y)=>y[1][0]+y[1][1]-x[1][0]-x[1][1])){
+   const n=a+b,p=total?n/total:0;i++;if(prev!==n)rank=i;prev=n;
+   const tr=row(n?rank:"—",cast74[k]||k,n,(p*100).toFixed(1)+"%",a,b,c);
+   const bar=document.createElement("meter");bar.value=p;tr.cells[3].append(bar)
+  }
+  msg.textContent="玩家共選用 "+total+" 次。T74 起開局計次，雙人各計一次，再玩一次也計入。CPU 另列。";return
+ }
+ if(boards){
+  const sel=$("board74"),old=sel.value;
+  const cat=catalog74||await api("GET","/v1/leaderboards");if(v!==version69)return;catalog74=cat;
+  sel.replaceChildren(...cat.games[game].boards.filter(b=>b.status!=="not_open").map(b=>new Option(b.name,b.boardId)));
+  if([...sel.options].some(o=>o.value===old))sel.value=old;
+  if(!sel.value)throw Error("尚未開放");
+  const d=await api("GET","/v1/leaderboards/"+enc(game)+"/"+enc(sel.value)+"?limit=100");if(v!==version69)return;
+  header("名次","玩家","分數","管理");
+  for(const r of d.rows){const tr=row(r.rank,r.displayId||r.playerId,r.score,"");action(tr.cells[3],"玩家資料",()=>openPlayerById(r.playerId))}
+  msg.textContent="正式榜共 "+d.total+" 人，顯示前 100 名。";return
+ }
+ if(!day)throw Error("請選日期");
+ const q=new URLSearchParams({from:day,to:day,gameId:game});
+ const [a,b]=await Promise.allSettled([api("GET","/v1/admin/activity?"+q),extra74(q)]);
+ if(v!==version69)return;
+ const errors=[],official=a.value?.rows||[],local=b.value;
+ if(!a.value?.rows||a.value.unavailable)errors.push("通行證查詢失敗");
+ if(!local?.guests)errors.push("訪客查詢失敗");
+ if(local?.truncated)errors.push("訪客最多顯示 2000 場，請縮小篩選範圍");
+ const saved=new Set(official.map(r=>r.submissionId?.match(/^bv69_([a-f0-9]{32})_\d+$/)?.[1]).filter(Boolean));
+ const rows=guest?[]:[...official];
+ for(const r of local?.guests||[]){
+  if(saved.has(r.sid)&&!r.mode.startsWith("duo"))continue;
+  for(const [kind,time] of [["started",r.started],["completed",r.ended]])if(time>=local.a&&time<local.b)rows.push({...r,kind,time,guest:true})
+ }
+ header("時間","玩家","身分","遊戲","模式","狀態","本局分數","名次","V幣");
+ for(const r of rows.sort((a,b)=>b.time-a.time)){
+  const start=r.kind==="started",tr=row(new Date(r.time).toLocaleTimeString("zh-TW",{hour12:false,timeZone:"Asia/Taipei"}),r.name||r.playerId,r.guest?"訪客":"通行證",GAME[r.gameId],r.mode||r.boardId||"—",start?"開始":r.guest?"結算":({accepted:"已入帳",rejected:"未通過",pending_review:"待審核"})[r.status]||r.status,start?"—":r.score??"—",r.guest&&!start&&r.place?"當場第 "+r.place+" 名":"—","—");
+  if(r.guest)continue;
+  action(tr.cells[1],r.name||r.playerId,()=>openPlayerById(r.playerId));
+  action(tr.cells[8],"查帳本",async()=>{await openPlayerById(r.playerId);if(sel.playerId===r.playerId)switchTab("wallet")});
+  if(r.status==="accepted"&&r.boardId)action(tr.cells[7],"查名次",async()=>{
+   try{const d=await api("GET","/v1/leaderboards/"+enc(r.gameId)+"/"+enc(r.boardId)+"?limit=1&playerId="+enc(r.playerId));tr.cells[7].textContent=d.me?"第 "+d.me.rank+" 名 · "+d.me.score+" 分":"尚未上榜"}catch{tr.cells[7].textContent="查詢失敗"}
+  })
+ }
+ msg.textContent=[...errors,rows.length+" 筆紀錄。訪客顯示場內名次，通行證可查正式榜目前名次及個人帳本。"].join("　")
+ }catch(e){if(v===version69)msg.textContent=e.message}
 }
 async function onUser(user) {
-  version69++;$("results69").replaceChildren();$("status69").textContent="查詢通行證活動紀錄";
+  version69++;$("results69").replaceChildren();$("status69").textContent="遊玩紀錄";
   show("btnLogout", !!user); $("btnLogin").disabled = !!user || !auth;
   if (!user) { show("adminArea", false); clearPlayer(); setStatus("authStatus", "", "尚未登入"); return; }
   setStatus("authStatus", "", "Google 登入成功，正在向伺服器確認管理員身份…");
@@ -461,13 +522,13 @@ async function onUser(user) {
     if (me.uid !== user.uid) throw new Error("伺服器回應不一致");
     setStatus("authStatus", "ok", "✅ 伺服器確認：你是遊戲宇宙管理員");
     show("adminArea", true);
-    search(); loadAudits(); launchStatus(); loadCollAudits();
+    search(); loadAudits(); launchStatus(); loadCollAudits(); activity69();
   } catch (e) { show("adminArea", false); setStatus("authStatus", "bad", "⛔ " + e.message); }
 }
 
 async function start() {
   $("day69").value=new Date(Date.now()+28800000).toISOString().slice(0,10);
-  $("query69").onclick=activity69;
+  init74();
   $("btnSearch").addEventListener("click", search);
   $("btnAccept").addEventListener("click", () => review("accept"));
   $("btnReject").addEventListener("click", () => review("reject"));
