@@ -1,0 +1,14 @@
+<!doctype html><html lang="zh-Hant"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>找回遊戲宇宙通行證</title><style>body{background:#e9f6ff;color:#232954;font:600 18px/1.6 system-ui;padding:4vw}main{margin:auto;max-width:520px;padding:5%;background:white;border-radius:28px}button{display:block;width:100%;border:0;border-radius:24px;margin:14px auto;background:#2554bd;color:white;font:inherit;padding:12px}img{vertical-align:middle;width:48px;margin-right:12px}</style><main><h2>原本的玩家</h2><p id="note">選一張通行證帶回 3D 版，只會傳送你選的玩家編號。不會刪除舊紀錄。</p><div id="list"></div><button onclick="window.close()" style="background:#596987">關閉</button></main><script src="./identity.js"></script><script>
+const note=document.querySelector('#note'),list=document.querySelector('#list')
+try{
+for(const p of JSON.parse(localStorage.getItem('bvUniverse_v2_rememberedPlayers')||'[]')){
+ if(!/^p_[a-z2-7]{20}$/.test(p?.playerId)||!p.id)continue
+ const b=document.createElement('button')
+ if(window.PlayerIdentity?.isBuiltinAvatar(p.baseAvatarKey)){const im=new Image;im.src=PlayerIdentity.avatarSrc(p.baseAvatarKey);b.append(im)}
+ b.append(document.createTextNode(p.id+'　選用'));list.append(b)
+ b.onclick=()=>{if(!window.opener||opener.closed){note.textContent='請從 3D 版的切換玩家開啟此頁。';return}
+ opener.postMessage({type:'bvPassport70',playerId:p.playerId},'https://balloon-v-universe.sunlitgnat34.chatgpt.site');window.close()}
+}
+}catch{}
+if(!list.childElementCount)note.textContent='這個瀏覽器沒有記住舊版通行證。請關閉此頁，回到遊戲用原 ID 和固定圖案找回。'
+</script></html>
