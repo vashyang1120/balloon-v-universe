@@ -99,6 +99,9 @@ test("3D shared scores, wallet and activity",async()=>{
  for(const x of rows)assert.ok((await get("leaderboards/"+x.gameId+"/"+x.boardId)).rows.some(y=>y.playerId===x.playerId&&(x.gameId==="quiz"||y.score===x.score)))
  assert.equal(e.db.get("wallets/"+b).balance,30)
  assert.ok(e.db.get("wallets/"+a).balance>=30)
+ const overview=await e.admin("GET","/v1/admin/players/"+a+"/overview")
+ assert.equal(new Set(overview.body.data.bests.map(x=>x.gameId)).size,9)
+ assert.equal(overview.body.data.wallet.balance,e.db.get("wallets/"+a).balance)
  const guest=await e.call("POST","/v1/sessions",{mode:"guest",gameVersion:"test-1",gameId:"pop"})
  e.clock.t+=30000
  const payload=submitBody(a,"pop",guest.body.data.sessionId,{score:101,side:1,mode:"happy"})

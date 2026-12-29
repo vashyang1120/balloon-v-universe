@@ -29,7 +29,12 @@
     { gameId: "tetris", zone: "方塊工坊", name: "方塊派對", btn: "btn_tetris" },
     { gameId: "rhythm", zone: "音樂舞台", name: "節奏遊戲", btn: "btn_rhythm" },
     { gameId: "quiz", zone: "知識學院", name: "知識挑戰", btn: "btn_quiz" },
-    { gameId: "adventure", zone: "派對島", name: "派對島大作戰", btn: "btn_adventure" }
+    { gameId: "adventure", zone: "派對島", name: "派對島大作戰", btn: "btn_adventure" },
+    {"gameId":"pop","name":"氣球碰碰樂","zone":"迷你遊樂園","icon":"🎈"},
+    {"gameId":"mole","name":"氣球打地鼠","zone":"迷你遊樂園","icon":"🔨"},
+    {"gameId":"volley","name":"氣球排球","zone":"迷你遊樂園","icon":"🏐"},
+    {"gameId":"duel","name":"氣球神槍手","zone":"迷你遊樂園","icon":"🎯"},
+    {"gameId":"spot","name":"小V找找島","zone":"迷你遊樂園","icon":"🔎"}
   ];
   var DIFF = { easy: "簡單", normal: "普通", hard: "困難" };
   var QUIZ_TABS = [["main", "主榜"], ["low", "低年級"], ["middle", "中年級"], ["high", "高年級"]];
@@ -98,7 +103,7 @@
     var note = SANDBOX ? '<p class="lb-note">🧪 測試沙盒不連線正式排行榜；正式網站才會顯示排行榜。</p>' : "";
     els.body.innerHTML = note + '<div class="lb-games">' + GAMES.map(function (g) {
       return '<div class="lb-game">' +
-        '<img class="lb-game__art" src="' + esc(CFG.ui[g.btn]) + '" alt="" draggable="false">' +
+        (g.icon ? '<span class="lb-game__art" style="display:grid;place-items:center;font-size:4vmin">'+g.icon+'</span>' : '<img class="lb-game__art" src="' + esc(CFG.ui[g.btn]) + '" alt="" draggable="false">') +
         '<div class="lb-game__text"><b>' + esc(g.name) + '</b><span>' + esc(g.zone) + "</span></div>" +
         '<button class="btn btn--primary lb-game__btn" type="button" data-lb-game="' + g.gameId + '"' + (SANDBOX ? " disabled" : "") + ">查看排行榜</button></div>";
     }).join("") + "</div>";
@@ -117,6 +122,9 @@
       var boards = (cat.games[gameId] || {}).boards || [];
       if (gameId === "tetris") return renderBoardShell(gameId, "", [], "total");
       if (gameId === "quiz") return renderBoardShell(gameId, tabsHtml(QUIZ_TABS.map(function (t) { return { id: t[0], label: t[1] }; }), "main"), [], "main");
+      if (["pop","mole","volley","duel","spot"].includes(gameId) && boards.length) {
+        return renderBoardShell(gameId,tabsHtml(boards.map(function(b){return {id:b.boardId,label:b.name}}),boards[0].boardId),boards,boards[0].boardId);
+      }
       if (gameId === "adventure") {
         var tabs = boards.map(function (b) { return { id: b.boardId, label: b.name.replace(/榜$/, ""), disabled: b.status !== "open", badge: b.status !== "open" ? "未開放" : "" }; });
         var first = (boards.filter(function (b) { return b.status === "open"; })[0] || {}).boardId || "continent-1";

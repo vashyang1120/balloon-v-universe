@@ -16,7 +16,7 @@ import { FIREBASE_WEB_CONFIG, API_BASE, EXPECTED_PROJECT_ID } from "../../admin-
 
 const SDK = "https://www.gstatic.com/firebasejs/10.14.1";
 const $ = (id) => document.getElementById(id);
-const GAME = { tetris: "方塊", rhythm: "節奏", quiz: "問答", adventure: "派對島" };
+const GAME = { ...{"pop":"氣球碰碰樂","mole":"氣球打地鼠","volley":"氣球排球","duel":"氣球神槍手","spot":"小V找找島"}, tetris: "方塊", rhythm: "節奏", quiz: "問答", adventure: "派對島" };
 const STATUS = { accepted: "已接受", pending_review: "待審核", rejected: "已拒絕" };
 const TYPE = { daily_play: "每日遊玩 +30", daily_challenge: "今日挑戰 +10" };
 const PID = /^p_[a-z2-7]{20}$/;
@@ -422,7 +422,37 @@ async function download(path, fallbackName, statusId) {
 }
 
 /* ---------- 登入 ---------- */
+let version69=0;
+async function activity69(){
+ const v=++version69,day=$("day69").value,game=$("game69").value,tbody=$("results69");
+ tbody.replaceChildren();$("status69").textContent="查詢中…";
+ try{
+  const d=await api("GET","/v1/admin/activity?"+new URLSearchParams({from:day,to:day,gameId:game}));
+  if(v!==version69)return;
+  if(d.unavailable)throw Error(d.unavailable);
+  $("status69").textContent=d.participantCount+" 位玩家，"+d.rows.length+" 筆紀錄。名次顯示目前最佳，問答採年級累計榜。";
+  for(const r of d.rows){
+   const tr=document.createElement("tr");
+   const label=r.kind==="started"?"開始":({accepted:"已入帳",rejected:"未通過",pending_review:"待審核"})[r.status]||r.status;
+   [fmt(r.time),r.name||r.playerId,GAME[r.gameId],r.mode||r.boardId,label,r.score??"—"].forEach(x=>cell(tr,x));
+   const td=cell(tr,"—");
+   if(r.status==="accepted"&&r.boardId){
+    const btn=document.createElement("button");btn.textContent="查名次";
+    btn.onclick=async()=>{
+     btn.disabled=true;
+     try{
+      const res=await fetch(API_BASE+"/v1/leaderboards/"+encodeURIComponent(r.gameId)+"/"+encodeURIComponent(r.boardId)+"?limit=1&playerId="+encodeURIComponent(r.playerId),{cache:"no-store",credentials:"omit"});
+      const data=await res.json();if(!data.ok)throw Error();
+      if(v===version69)td.textContent=data.data.me?"第 "+data.data.me.rank+" 名 · "+data.data.me.score+" 分":"尚未上榜";
+     }catch{btn.disabled=false;btn.textContent="重試";}
+    };td.replaceChildren(btn);
+   }
+   tbody.append(tr);
+  }
+ }catch(e){if(v===version69)$("status69").textContent=e.message;}
+}
 async function onUser(user) {
+  version69++;$("results69").replaceChildren();$("status69").textContent="查詢通行證活動紀錄";
   show("btnLogout", !!user); $("btnLogin").disabled = !!user || !auth;
   if (!user) { show("adminArea", false); clearPlayer(); setStatus("authStatus", "", "尚未登入"); return; }
   setStatus("authStatus", "", "Google 登入成功，正在向伺服器確認管理員身份…");
@@ -436,6 +466,8 @@ async function onUser(user) {
 }
 
 async function start() {
+  $("day69").value=new Date(Date.now()+28800000).toISOString().slice(0,10);
+  $("query69").onclick=activity69;
   $("btnSearch").addEventListener("click", search);
   $("btnAccept").addEventListener("click", () => review("accept"));
   $("btnReject").addEventListener("click", () => review("reject"));

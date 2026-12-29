@@ -69,6 +69,11 @@
   </section>
 
   <div id="adminArea" class="hidden">
+<section class="card">
+<h2>九款遊戲｜通行證活動紀錄</h2>
+<div class="row"><label>台灣日期 <input type="date" id="day69"></label><select id="game69" aria-label="遊戲篩選"><option value="">全部遊戲</option><option value="tetris">方塊</option><option value="quiz">問答</option><option value="rhythm">節奏</option><option value="adventure">派對島</option><option value="pop">氣球碰碰樂</option><option value="mole">氣球打地鼠</option><option value="volley">氣球排球</option><option value="duel">氣球神槍手</option><option value="spot">小V找找島</option></select><button id="query69">查詢</button></div>
+<p id="status69" role="status">可查詢當日開始及結算。名次為目前最佳，問答採年級累計榜。訪客未綁定時請查看活動榜。</p>
+<div style="overflow:auto;max-height:55vh"><table><thead><tr><th>時間</th><th>玩家</th><th>遊戲</th><th>模式</th><th>狀態</th><th>本局分數</th><th>目前名次</th></tr></thead><tbody id="results69"></tbody></table></div></section>
     <h2 class="group">A. 玩家管理中心</h2>
     <section class="card">
       <h2>搜尋玩家</h2>
@@ -125,7 +130,7 @@
 
       <div class="tabpane hidden" id="tab-scores">
         <div class="row">
-          <label>遊戲<select id="pScoreGame"><option value="">全部</option><option value="tetris">方塊</option><option value="rhythm">節奏</option><option value="quiz">問答</option><option value="adventure">派對島</option></select></label>
+          <label>遊戲<select id="pScoreGame"><option value="">全部</option><option value="tetris">方塊</option><option value="rhythm">節奏</option><option value="quiz">問答</option><option value="adventure">派對島</option><option value="pop">氣球碰碰樂</option><option value="mole">氣球打地鼠</option><option value="volley">氣球排球</option><option value="duel">氣球神槍手</option><option value="spot">小V找找島</option></select></label>
           <label>狀態<select id="pScoreStatus"><option value="">全部</option><option value="pending_review">待審核</option><option value="accepted">已接受</option><option value="rejected">已拒絕</option></select></label>
           <button id="btnPScores" type="button">重新整理</button>
           <button id="btnPCsvScores" type="button" class="secondary">匯出此玩家成績 CSV<span class="scope me">個人</span></button>
@@ -179,7 +184,7 @@
     <section class="card">
       <h2>全體成績紀錄<span class="scope all">全體</span></h2>
       <div class="row">
-        <label>遊戲<select id="fGame"><option value="">全部</option><option value="tetris">方塊</option><option value="rhythm">節奏</option><option value="quiz">問答</option><option value="adventure">派對島</option></select></label>
+        <label>遊戲<select id="fGame"><option value="">全部</option><option value="tetris">方塊</option><option value="rhythm">節奏</option><option value="quiz">問答</option><option value="adventure">派對島</option><option value="pop">氣球碰碰樂</option><option value="mole">氣球打地鼠</option><option value="volley">氣球排球</option><option value="duel">氣球神槍手</option><option value="spot">小V找找島</option></select></label>
         <label>狀態<select id="fStatus"><option value="">全部</option><option value="pending_review" selected>待審核</option><option value="accepted">已接受</option><option value="rejected">已拒絕</option></select></label>
         <label>playerId（選填）<input id="fPlayer" placeholder="p_…" maxlength="22" autocomplete="off"></label>
         <button id="btnSearch" type="button">查詢</button>
@@ -229,6 +234,6 @@
     </section>
   </div>
 </main>
-<script type="module" src="admin.js"></script>
+<script type="module" src="admin.js?v=69"></script>
 </body>
 </html>

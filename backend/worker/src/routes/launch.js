@@ -43,6 +43,7 @@ import { enforceRateLimit } from "../middleware/rate-limit.js";
 import { taipeiDateKey } from "../utils/ids.js";
 import { createAdventureTitleService } from "../launch/adventure-title-service.js";
 import { createScoreService } from "../launch/score-service.js";
+import { parkModes } from "../launch/park.js";
 import { boardCatalog, isValidBoard } from "../launch/leaderboard-service.js";
 import { OFFICIAL_GAME_IDS } from "../launch/game-rules.js";
 import { REWARD_RULES } from "../launch/wallet-service.js";
@@ -483,13 +484,20 @@ export function launchRoutes() {
         const pid = playerParam(ctx);
         const profile = await profileOf(ctx, pid);
         const db = lazyDb(ctx);
-        const [pub, wallet, idx, col, tetris, rhythm, quiz, adventure] = await Promise.all([
+        const [pub, wallet, idx, col, tetris, rhythm, quiz, adventure, ...park] = await Promise.all([
           db.get(`publicProfiles/${pid}`), db.get(`wallets/${pid}`), db.get(`scoreIndex/byPlayer/${pid}`), db.get(`collections/${pid}`),
           db.get(`leaderboards/tetris/total/${pid}`), db.get("leaderboards/rhythm"), db.get("leaderboards/quiz"), db.get("leaderboards/adventure"),
+          ...Object.keys(parkModes).map(g=>db.get("leaderboards/"+g)),
         ]);
         const scores = Object.values(idx || {});
         const count = (st) => scores.filter((x) => x && x.status === st).length;
         const bests = [];
+        Object.keys(parkModes).forEach((gameId,i)=>{
+          for(const boardId of parkModes[gameId]){
+            const r=park[i]?.[boardId]?.[pid];
+            if(r)bests.push({gameId,boardId,score:r.score,achievedAt:iso(r.achievedAt)});
+          }
+        });
         if (tetris) bests.push({ gameId: "tetris", boardId: "total", score: tetris.score, achievedAt: iso(tetris.achievedAt) });
         for (const [board, rows] of Object.entries(rhythm || {})) if (rows && rows[pid]) bests.push({ gameId: "rhythm", boardId: board, score: rows[pid].score, achievedAt: iso(rows[pid].achievedAt), extra: rows[pid].extra || {} });
         for (const b of ["main", "low", "middle", "high"]) { const r = quiz && quiz[b] && quiz[b][pid]; if (r) bests.push({ gameId: "quiz", boardId: b, score: r.score, achievedAt: iso(r.updatedAt) }); }
