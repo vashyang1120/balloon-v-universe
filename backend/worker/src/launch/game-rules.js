@@ -18,6 +18,7 @@
  * 純前端遊戲的分數無法只靠 client 回報就完全信任；這裡做的是「合理性檢查」：
  * 明顯不可能 → rejected；可能但可疑（太快、超出已知範圍、版本或歌曲未收錄）→ pending_review。
  */
+import { parkRules } from "./park.js";
 import { validAdventureTrack } from "./adventure-title-evidence.js";
 import { RHYTHM_SONGS } from "./rhythm-songs.js";
 import {
@@ -171,7 +172,7 @@ export const ADVENTURE_CONTINENTS = Object.freeze({
     // 連鎖撞擊加分（撞死 +50、撞傷 +15）只能撞第一大陸的怪物：一般 11＋重甲 4 → 最多約 15×50；放寬一倍作為合理上限
     chainBonusMax: 1500,
   },
-  2: { status: "open", name: "第二大陸", scoreVersions: ["island-2-v1"],
+  2: { status: "open", name: "第二大陸", scoreVersions: ["island-2-v1","island-2-v2"],
     stages: ["3-1","3-2","3-3","3-4","3-5","3-6"],
     partMax: { collect: 3000, explore: 2500, combat: 2000, survival: 1500, efficiency: 1000 },
     chainBonusMax: 1500 },
@@ -217,6 +218,7 @@ function adventureCheck(d, t) {
 }
 
 export const GAME_RULES = Object.freeze({
+  ...parkRules,
   tetris: {
     schema: { score: int(0, 50000000), level: int(1, 999), lines: int(0, 100000), peakCombo: int(0, 100000), difficulty: { type: "string", required: true, enum: DIFFS } },
     check: tetrisCheck,

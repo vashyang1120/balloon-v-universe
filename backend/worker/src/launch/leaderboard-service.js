@@ -11,6 +11,7 @@
  * 只有後端 accepted 的成績會寫進來；pending_review／rejected 不入榜。
  * 每次更新都是單一節點 CAS：較低分不會覆蓋最佳分數，同時提交也不會互相蓋掉。
  */
+import { parkModes,parkCatalog } from "./park.js";
 import { casUpdate } from "./cas.js";
 import {
   makeSubjectProgressFromRecord, buildGradeRecordFromProgress, buildMainRecordFromGradeRecords,
@@ -26,6 +27,7 @@ const APPLIED_KEEP = 300;
 const BOARD_ID = /^[A-Za-z0-9_-]{1,64}$/;
 export function isValidBoard(gameId, boardId) {
   if (!BOARD_ID.test(boardId)) return false;
+  if(Object.hasOwn(parkModes,gameId)) return parkModes[gameId].includes(boardId);
   if (gameId === "tetris") return boardId === "total";
   if (gameId === "rhythm") return /^song\d{3,6}--(easy|normal|hard)$/.test(boardId);
   if (gameId === "quiz") return ["low", "middle", "high", "main"].includes(boardId);
@@ -36,6 +38,7 @@ export function isValidBoard(gameId, boardId) {
 /** 排行榜目錄：大廳排行榜面板用（尚未開放的大陸只顯示「未開放」，不產生任何分數） */
 export function boardCatalog() {
   return {
+    ...parkCatalog,
     tetris: { name: "方塊工坊／方塊派對", boards: [{ boardId: "total", name: "總分排行榜" }] },
     rhythm: {
       name: "音樂舞台／節奏遊戲",

@@ -41,7 +41,7 @@
 
     // 允許呼叫 API 的網站來源（只比對「來源」，不含路徑；多個用逗號分隔）。
     // 四款遊戲與大廳都在 vashyang1120.github.io，所以一個來源就涵蓋全部。
-    "ALLOWED_ORIGINS": "https://vashyang1120.github.io",
+    "ALLOWED_ORIGINS": "https://vashyang1120.github.io,https://balloon-v-universe.sunlitgnat34.chatgpt.site",
 
     // Firebase 專案 ID：由資料庫網址 balloon-v-universe-default-rtdb 推得，
     // 部署前請到 Firebase 主控台「專案設定 → 一般 → 專案 ID」確認完全相同。

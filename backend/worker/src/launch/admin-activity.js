@@ -1,6 +1,7 @@
+import {parkNames} from "./park.js";
 const DAY = 86400000;
 export const RECORD_LIMIT = 2000;
-export const GAMES = Object.freeze({ quiz: "問答", rhythm: "節奏", tetris: "方塊", adventure: "派對島" });
+export const GAMES = Object.freeze({ ...parkNames, quiz: "問答", rhythm: "節奏", tetris: "方塊", adventure: "派對島" });
 
 export function taipeiRange(from, to) {
   function midnight(date) {
@@ -43,7 +44,7 @@ export function summarizeActivity(sessions, scores, { start, end, gameId, player
     if (score.status !== "rejected") {
       add(score, score.receivedAt, "completed", { score: score.primaryScore ?? null, status: score.status,
         elapsedSec: Number.isFinite(score.serverDurationMs) ? Math.round(score.serverDurationMs / 1000) : null,
-        mode: [d.songId, d.difficulty, d.stageId, d.levelId, d.miniGameId, d.mode].filter(Boolean).join(" · ") });
+        submissionId:score.submissionId, boardId:score.gameId==="quiz"?d.gradeBand:score.boards?.[0]?.boardId||null, mode: [d.songId, d.difficulty, d.gradeBand,d.subject,d.continentId,d.stageId, d.levelId, d.miniGameId, d.mode].filter(Boolean).join(" · ") });
     } else if (inside(score.receivedAt)) {
       const identity = player(score.playerId);
       rows.push({ playerId: score.playerId, name: identity?.displayId || score.displayId || null, baseAvatarKey: identity?.baseAvatarKey || null, displayAvatarImage: identity?.displayAvatarImage || null,

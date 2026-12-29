@@ -117,14 +117,15 @@ export function createScoreService({ db, now, newId, logger }) {
 
   return {
     async startSession(body, client) {
-      const v = assertValid(body, SESSION_SCHEMA);
+      const guest = body?.mode === "guest";
+      const v = assertValid(body, guest ? {gameId:SESSION_SCHEMA.gameId,gameVersion:SESSION_SCHEMA.gameVersion, mode:{type:"string",enum:["guest"],required:true}} : SESSION_SCHEMA);
       if (client && client.gameId && client.gameId !== v.gameId) {
         throw new ApiError("VALIDATION_FAILED", { details: { errors: [{ field: "gameId", issue: "與 X-BV-Client 標頭不一致" }] } });
       }
-      await getProfile(v.playerId);
+      if(!guest) await getProfile(v.playerId);
       const t = now();
       const sessionId = "s_" + newId().replace(/-/g, "");
-      const rec = { sessionId, playerId: v.playerId, gameId: v.gameId, gameVersion: v.gameVersion, startedAt: t, expiresAt: t + SESSION_TTL_MS, status: "open" };
+      const rec = { sessionId, ...(guest?{unclaimed:true}:{playerId:v.playerId}), gameId: v.gameId, gameVersion: v.gameVersion, startedAt: t, expiresAt: t + SESSION_TTL_MS, status: "open" };
       await db.put(paths.session(sessionId), rec);
       return { sessionId, startedAt: new Date(t).toISOString(), expiresAt: new Date(rec.expiresAt).toISOString(), rewardDate: taipeiDateKey(new Date(t)) };
     },
@@ -145,17 +146,17 @@ export function createScoreService({ db, now, newId, logger }) {
 
       // 場次：同一位玩家、同一款遊戲、未過期、只能給一筆成績使用
       const t = now();
+      const profile = await getProfile(env.playerId);
       const claim = await casUpdate(db, paths.session(env.sessionId), (s) => {
         if (!s) throw new ApiError("VALIDATION_FAILED", { message: "找不到這場遊戲的場次，請重新開始一局", details: { errors: [{ field: "sessionId", issue: "not_found" }] } });
-        if (s.playerId !== env.playerId || s.gameId !== env.gameId) throw new ApiError("FORBIDDEN", { message: "場次與玩家或遊戲不符" });
+        if ((s.playerId !== env.playerId && !(s.unclaimed === true && !s.playerId && s.status==="open")) || s.gameId !== env.gameId) throw new ApiError("FORBIDDEN", { message: "場次與玩家或遊戲不符" });
         if (s.status === "used" && s.submissionId !== env.submissionId) throw new ApiError("DUPLICATE_SUBMISSION", { message: "這場遊戲已經提交過成績" });
         if (s.status === "used") return { result: s };
         if (t > s.expiresAt) throw new ApiError("VALIDATION_FAILED", { message: "這場遊戲的場次已過期，請重新開始一局", details: { errors: [{ field: "sessionId", issue: "expired" }] } });
-        const next = { ...s, status: "used", submissionId: env.submissionId, usedAt: t };
+        const next = { ...s, playerId:env.playerId, unclaimed:false, status: "used", submissionId: env.submissionId, usedAt: t };
         return { value: next, result: next };
       });
       const session = claim.result;
-      const profile = await getProfile(env.playerId);
 
       const serverDurationMs = Math.max(0, (session.usedAt || t) - session.startedAt);
       const rewardDate = taipeiDateKey(new Date(session.startedAt));
