@@ -49,23 +49,58 @@ function query() {
   if ($("fGame").value) p.set("gameId", $("fGame").value);
   if ($("fStatus").value) p.set("status", $("fStatus").value);
   const pid = $("fPlayer").value.trim();
-  if (pid) { if (!PID.test(pid)) throw new Error("playerId 格式不正確（p_ 加 20 碼）"); p.set("playerId", pid); }
+  if (PID.test(pid)) p.set("playerId",pid);
   return p.toString();
 }
+let scoreSeq76=0;
+async function fillNames76(records,seq){
+ const queue=[...new Set(records.map(r=>r.playerId).filter(id=>PID.test(id)&&!faces75.has(id)))];
+ async function next(){
+  while(queue.length&&seq===scoreSeq76){
+   const id=queue.shift();
+   try{
+    const d=await api("GET","/v1/admin/players/search?q="+enc(id));
+    if(seq!==scoreSeq76)return;
+    const person=d.rows.find(p=>p.playerId===id&&p.displayId);
+    if(person)faces75.set(id,person);
+   }catch{}
+   if(seq!==scoreSeq76)return;
+   for(const b of document.querySelectorAll('#scoreTable [data-open-pid="'+id+'"]')){
+    if(faces75.has(id))identity75(b,faces75.get(id));
+    else { b.textContent="名稱待確認"; b.title="點選查看玩家資料"; }
+   }
+  }
+ }
+ await Promise.all(Array.from({length:4},next))
+}
 async function search() {
+  const seq=++scoreSeq76;
   const tb = $("scoreTable").querySelector("tbody");
   tb.textContent = "";
   let q; try { q = query(); } catch (e) { setStatus("listStatus", "bad", e.message); return; }
   setStatus("listStatus", "", "查詢中…");
   try {
-    const d = await api("GET", "/v1/admin/scores?" + q);
+    const from=$("scoreFrom").value,to=$("scoreTo").value,term=$("fPlayer").value.trim();
+    if(from&&to&&to<from)throw Error("結束日期不能早於開始日期");
+    const found=term&&!PID.test(term)?await api("GET","/v1/admin/players/search?q="+enc(term)):null;
+    if(found?.truncated)throw Error("同名結果太多，請輸入更完整的名稱");
+    if(seq!==scoreSeq76)return;
+    const ids=found&&new Set(found.rows.map(p=>p.playerId));
+    for(const p of found?.rows||[])if(p.displayId)faces75.set(p.playerId,p);
+    const data = await api("GET", "/v1/admin/scores?" + q);
+    const d={rows:data.rows.filter(r=>{
+      const t=new Date(r.receivedAt).getTime();
+      return (!ids||ids.has(r.playerId))&&(!from||t>=Date.parse(from+"T00:00:00+08:00"))&&(!to||t<Date.parse(to+"T00:00:00+08:00")+86400000)
+    })};
+    if(seq!==scoreSeq76)return;
+    for(const r of d.rows)if(r.displayId)faces75.set(r.playerId,r);
     if (!d.rows.length) { setStatus("listStatus", "", "沒有符合條件的成績"); return; }
-    setStatus("listStatus", "ok", `共 ${d.rows.length} 筆`);
+    setStatus("listStatus", "ok", `${data.truncated?"僅統計已載入部分 · ":""}成績 ${d.rows.length} 筆 · ${new Set(d.rows.map(r=>r.playerId).filter(Boolean)).size} 位玩家`);
     d.rows.forEach((r) => {
       const tr = document.createElement("tr");
-      cell(tr, fmt(r.receivedAt)); cell(tr, GAME[r.gameId] || r.gameId);
+      cell(tr, new Date(r.receivedAt).toLocaleString("zh-TW",{timeZone:"Asia/Taipei",hour12:false})); cell(tr, GAME[r.gameId] || r.gameId);
       const pc = cell(tr, ""); const pb = document.createElement("button"); pb.type = "button"; pb.className = "secondary"; pb.style.minHeight = "32px"; pb.style.padding = "2px 8px";
-      pb.textContent = r.playerId; pb.title = "在玩家管理中心開啟"; pb.dataset.openPid = r.playerId; pb.addEventListener("click", () => openPlayerById(r.playerId)); pc.appendChild(pb);if(faces75.has(r.playerId))identity75(pb,faces75.get(r.playerId));
+      pb.textContent = PID.test(r.playerId)?"讀取名稱中…":"名稱待確認"; pb.title = "在玩家管理中心開啟"; pb.dataset.openPid = r.playerId; pb.addEventListener("click", () => openPlayerById(r.playerId)); pc.appendChild(pb);if(faces75.has(r.playerId))identity75(pb,faces75.get(r.playerId));
       cell(tr, Number(r.score || 0).toLocaleString());
       const st = cell(tr, ""); const pill = document.createElement("span"); pill.className = "pill " + r.status; pill.textContent = STATUS[r.status] || r.status; st.appendChild(pill);
       cell(tr, (r.reasons || []).join("、"), "wrap");
@@ -73,11 +108,12 @@ async function search() {
       b.addEventListener("click", () => openDetail(r.submissionId)); td.appendChild(b);
       tb.appendChild(tr);
     });
+    fillNames76(d.rows,seq);
     // 索引沒有異常原因：逐筆補上（只讀）
     d.rows.slice(0, 50).forEach(async (r, i) => {
-      try { const f = await api("GET", "/v1/admin/scores/" + encodeURIComponent(r.submissionId)); tb.rows[i].cells[5].textContent = (f.reasons || []).join("、"); } catch { /* 略過 */ }
+      try { const f = await api("GET", "/v1/admin/scores/" + encodeURIComponent(r.submissionId)); if(seq===scoreSeq76)tb.rows[i].cells[5].textContent = (f.reasons || []).join("、"); } catch { /* 略過 */ }
     });
-  } catch (e) { setStatus("listStatus", "bad", e.message); }
+  } catch (e) { if(seq===scoreSeq76)setStatus("listStatus", "bad", e.message); }
 }
 
 async function openDetail(sid) {
@@ -485,7 +521,7 @@ function init74(){
  $("end74").value=$("day69").value;
  for(const b of $("views74").querySelectorAll("button"))b.onclick=()=>{
   if(b.dataset.jump){
-   if(b.dataset.jump==="fGame")$("fGame").value=$("game69").value;
+   if(b.dataset.jump==="fGame"){$("fGame").value=$("game69").value;$("scoreFrom").value=$("day69").value;$("scoreTo").value=$("end74").value;search()}
    $(b.dataset.jump).scrollIntoView({block:"center"});return
   }
   view74=b.dataset.view;activity69()
@@ -496,7 +532,7 @@ function init74(){
 async function activity69(){
  const v=++version69,day=$("day69").value,tbody=$("results69"),msg=$("status69"),roles=view74==="roles",boards=view74==="boards",guest=view74==="guest",g=$("game69");
  for(const b of $("views74").querySelectorAll("[data-view]"))b.setAttribute("aria-pressed",String(view74===b.dataset.view));
- $("until74").hidden=$("dimLabel74").hidden=!roles;$("date74").hidden=boards;$("boardLabel74").hidden=!boards;
+ $("until74").hidden=boards;$("dimLabel74").hidden=!roles;$("date74").hidden=boards;$("boardLabel74").hidden=!boards;
  g.options[0].disabled=boards;
  if(boards&&!g.value)g.value="tetris";
  if(roles&&g.value!=="volley")g.value="volley";
@@ -538,12 +574,14 @@ async function activity69(){
   for(const r of d.rows){const tr=row(r.rank,r.displayId||r.playerId,r.score,"");identity75(tr.cells[1],{...faces75.get(r.playerId),...r});action(tr.cells[3],"玩家資料",()=>openPlayerById(r.playerId))}
   msg.textContent="正式榜共 "+d.total+" 人，顯示前 100 名。";return
  }
- if(!day)throw Error("請選日期");
- const q=new URLSearchParams({from:day,to:day,gameId:game});
+ const to=$("end74").value;
+ if(!day||!to||to<day||Date.parse(to)-Date.parse(day)>365*86400000)throw Error("請選擇 1 至 366 天，結束日期不能早於開始日期");
+ const q=new URLSearchParams({from:day,to,gameId:game});
  const [a,b]=await Promise.allSettled([api("GET","/v1/admin/activity?"+q),extra74(q)]);
  if(v!==version69)return;
  const errors=[],official=a.value?.rows||[],local=b.value;
- if(!a.value?.rows||a.value.unavailable)errors.push("通行證查詢失敗");
+ if(!guest&&(!a.value?.rows||a.value.unavailable))errors.push("通行證查詢失敗");
+ if(!guest&&a.value?.truncated)errors.push("通行證資料超出上限，請縮短區間");
  if(!local?.guests)errors.push("訪客查詢失敗");
  if(local?.truncated)errors.push("訪客最多顯示 2000 場，請縮小篩選範圍");
  const saved=new Set(official.map(r=>r.submissionId?.match(/^bv69_([a-f0-9]{32})_\d+$/)?.[1]).filter(Boolean));
@@ -554,11 +592,11 @@ async function activity69(){
  }
  header("時間","玩家","身分","遊戲","模式","狀態","本局分數","名次","V幣");
  for(const r of rows.sort((a,b)=>b.time-a.time)){
-  const start=r.kind==="started",tr=row(new Date(r.time).toLocaleTimeString("zh-TW",{hour12:false,timeZone:"Asia/Taipei"}),r.name||r.playerId,r.guest?"訪客":"通行證",GAME[r.gameId],r.mode||r.boardId||"—",start?"開始":r.guest?"結算":({accepted:"已入帳",rejected:"未通過",pending_review:"待審核"})[r.status]||r.status,start?"—":r.score??"—",r.guest&&!start&&r.place?"當場第 "+r.place+" 名":"—","—");
+  const start=r.kind==="started",tr=row(new Date(r.time).toLocaleString("zh-TW",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false,timeZone:"Asia/Taipei"}),r.name||r.playerId,r.guest?"訪客":"通行證",GAME[r.gameId],r.mode||r.boardId||"—",start?"開始":r.guest?"結算":({accepted:"已入帳",rejected:"未通過",pending_review:"待審核"})[r.status]||r.status,start?"—":r.score??"—",r.guest&&!start&&r.place?"當場第 "+r.place+" 名":"—","—");
   tr.dataset.type=r.guest?"guest":"member";tr.dataset.phase=start?"start":"finish";
   tr.cells[4].textContent=mode75(r.mode||r.boardId);if(!r.mode&&!r.boardId)tr.cells[4].textContent="";
   if(r.guest){identity75(tr.cells[1],r);continue}
-  faces75.set(r.playerId,r);
+  if((r.name||r.displayId)&&r.name!==r.playerId)faces75.set(r.playerId,r);
   action(tr.cells[1],r.name||r.playerId,()=>openPlayerById(r.playerId));
   identity75(tr.cells[1].firstChild,r);
   action(tr.cells[8],"查帳本",async()=>{await openPlayerById(r.playerId);if(sel.playerId===r.playerId)switchTab("wallet")});
@@ -567,11 +605,18 @@ async function activity69(){
   })
  }
  for(const pb of document.querySelectorAll('#scoreTable [data-open-pid]'))if(faces75.has(pb.dataset.openPid))identity75(pb,faces75.get(pb.dataset.openPid));
- msg.textContent=[...errors,rows.length+" 筆紀錄。訪客顯示場內名次，通行證可查正式榜目前名次及個人帳本。"].join("　")
+ const starts=rows.filter(r=>r.kind==="started"), members=new Set(), guests=new Set();
+ for(const r of starts){
+  if(r.guest){if(r.guestKey!=null)guests.add(r.guestKey);else if(!errors.includes("訪客缺少識別資料"))errors.push("訪客缺少識別資料")}
+  else if(r.playerId)members.add(r.playerId);
+  else errors.push("缺少通行證識別資料")
+ }
+ const summary=errors.length?"資料不完整，暫不合計人數":guest?"訪客 "+guests.size+" 個身分":"遊玩人數 "+(members.size+guests.size)+"（通行證 "+members.size+" 位、訪客 "+guests.size+" 個身分）";
+ msg.textContent=[summary,"開局 "+starts.length+" 人次","結算 "+rows.filter(r=>r.kind==="completed").length+" 人次",...errors].join("　")
  }catch(e){if(v===version69)msg.textContent=e.message}finally{if(v===version69)filter75()}
 }
 async function onUser(user) {
-  faces75.clear();version69++;$("results69").replaceChildren();$("status69").textContent="遊玩紀錄";
+  scoreSeq76++;faces75.clear();version69++;$("results69").replaceChildren();$("status69").textContent="遊玩紀錄";
   show("btnLogout", !!user); $("btnLogin").disabled = !!user || !auth;
   if (!user) { show("adminArea", false); clearPlayer(); setStatus("authStatus", "", "尚未登入"); return; }
   setStatus("authStatus", "", "Google 登入成功，正在向伺服器確認管理員身份…");

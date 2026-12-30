@@ -91,11 +91,11 @@
 
   <div id="adminArea" class="hidden">
 <section class="card" id="reports74">
-<h2>遊玩紀錄與統計</h2>
+<h2>遊玩紀錄與統計</h2><p>按台灣時間統計開局。同一通行證只算一次，訪客按活動身分計算，換裝置或重新加入可能另計。</p>
 <div class="row" id="views74">
 <button data-view="all">遊玩紀錄</button><button data-view="guest">訪客</button><button data-view="boards">排行榜</button><button data-view="roles">角色人氣</button>
 <button data-jump="fGame">成績審核</button><button data-jump="wallet74">V幣帳本</button><button data-jump="pExact">玩家管理</button></div>
-<div class="row" id="filters75" style="margin-top:14px"><label id="date74">台灣日期<input type="date" id="day69"></label><label id="until74" hidden>至<input type="date" id="end74"></label><label>遊戲<select id="game69" aria-label="遊戲篩選"><option value="">全部遊戲</option><option value="tetris">方塊</option><option value="quiz">問答</option><option value="rhythm">節奏</option><option value="adventure">派對島</option><option value="pop">氣球碰碰樂</option><option value="mole">氣球打地鼠</option><option value="volley">氣球排球</option><option value="duel">氣球神槍手</option><option value="spot">小V找找島</option></select></label>
+<div class="row" id="filters75" style="margin-top:14px"><label id="date74">開始日期（台灣）<input type="date" id="day69"></label><label id="until74">結束日期<input type="date" id="end74"></label><label>遊戲<select id="game69" aria-label="遊戲篩選"><option value="">全部遊戲</option><option value="tetris">方塊</option><option value="quiz">問答</option><option value="rhythm">節奏</option><option value="adventure">派對島</option><option value="pop">氣球碰碰樂</option><option value="mole">氣球打地鼠</option><option value="volley">氣球排球</option><option value="duel">氣球神槍手</option><option value="spot">小V找找島</option></select></label>
 <label id="boardLabel74" hidden>分榜<select id="board74"></select></label>
 <label id="dimLabel74" hidden>版本<select id="dim74"><option value="">全部</option><option>2D</option><option>3D</option></select></label>
 <button id="query69">查詢</button></div>
@@ -211,14 +211,14 @@
     <section class="card">
       <h2>全體成績紀錄<span class="scope all">全體</span></h2>
       <div class="row">
-        <label>遊戲<select id="fGame"><option value="">全部</option><option value="tetris">方塊</option><option value="rhythm">節奏</option><option value="quiz">問答</option><option value="adventure">派對島</option><option value="pop">氣球碰碰樂</option><option value="mole">氣球打地鼠</option><option value="volley">氣球排球</option><option value="duel">氣球神槍手</option><option value="spot">小V找找島</option></select></label>
+        <label>開始日期<input type="date" id="scoreFrom"></label><label>結束日期<input type="date" id="scoreTo"></label><label>遊戲<select id="fGame"><option value="">全部</option><option value="tetris">方塊</option><option value="rhythm">節奏</option><option value="quiz">問答</option><option value="adventure">派對島</option><option value="pop">氣球碰碰樂</option><option value="mole">氣球打地鼠</option><option value="volley">氣球排球</option><option value="duel">氣球神槍手</option><option value="spot">小V找找島</option></select></label>
         <label>狀態<select id="fStatus"><option value="">全部</option><option value="pending_review" selected>待審核</option><option value="accepted">已接受</option><option value="rejected">已拒絕</option></select></label>
-        <label>playerId（選填）<input id="fPlayer" placeholder="p_…" maxlength="22" autocomplete="off"></label>
+        <label>玩家姓名或編號（選填）<input id="fPlayer" placeholder="輸入玩家名稱" maxlength="80" autocomplete="off"></label>
         <button id="btnSearch" type="button">查詢</button>
-        <button id="btnCsvScores" type="button" class="secondary">匯出全體成績 CSV<span class="scope all">全體</span></button>
+        <button id="btnCsvScores" type="button" class="secondary">匯出成績 CSV（不套用日期與姓名）<span class="scope all">全體</span></button>
       </div>
       <div id="listStatus" class="status">尚未查詢</div>
-      <div class="tablewrap"><table id="scoreTable"><thead><tr><th>時間</th><th>遊戲</th><th>playerId</th><th>分數</th><th>狀態</th><th>異常原因</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div class="tablewrap"><table id="scoreTable"><thead><tr><th>時間</th><th>遊戲</th><th>玩家</th><th>分數</th><th>狀態</th><th>異常原因</th><th></th></tr></thead><tbody></tbody></table></div>
     </section>
 
 
@@ -261,6 +261,6 @@
     </section>
   </div>
 </main>
-<script type="module" src="admin.js?v=75"></script>
+<script type="module" src="admin.js?v=76"></script>
 </body>
 </html>
