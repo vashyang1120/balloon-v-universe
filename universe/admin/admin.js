@@ -204,11 +204,46 @@ async function playerSearch(exact) {
     const same = d.rows.filter((r) => r.displayId === d.rows[0].displayId).length;
     setStatus("pSearchStatus", "ok", `找到 ${d.total} 位玩家${d.truncated ? `（只顯示前 ${d.rows.length} 位，請輸入更完整的 ID）` : ""}` +
       (same > 1 ? `｜「${d.rows[0].displayId}」有 ${same} 位同名玩家（身份圖案不同＝不同玩家），請看頭像選擇正確的一位` : "") + (d.mode === "trial" ? "｜🧪 稱號與展示頭像為試營運資料" : ""));
-    d.rows.forEach((r) => box.appendChild(resultCard(r)));
+    d.rows.forEach((r) => {
+ const card=resultCard(r);box.appendChild(card);
+ if(d.mode!=="trial")album146(r.playerId).then(a=>{
+ if(!card.isConnected)return;
+ const data=show146(r,a);Object.assign(r,data);
+ const img=card.querySelectorAll("img")[1];setImg(img,data.displayAvatarImage);
+ card.querySelector("small").textContent="身份頭像 "+r.baseAvatarKey+"｜展示 "+(data.displayAvatarName||data.displayAvatarKey);
+ })
+ });
     if (d.rows.length === 1 && d.by === "playerId") selectPlayer(d.rows[0]);
   } catch (e) { setStatus("pSearchStatus", "bad", e.message); }
 }
 
+const faces146=new Map([["boy1",{"name":"男生1","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/boy1.png"}],["girl1",{"name":"女生1","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/girl1.png"}],["boy2",{"name":"男生2","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/boy2.png"}],["girl2",{"name":"女生2","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/girl2.png"}],["cat1",{"name":"貓咪1","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/cat1.png"}],["cat2",{"name":"貓咪2","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/cat2.png"}],["fat1",{"name":"胖胖","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/fat1.png"}],["girl3",{"name":"女生3","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/girl3.png"}],["curl1",{"name":"捲髮1","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/curl1.png"}],["boy3",{"name":"男生3","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/boy3.png"}],["girl4",{"name":"女生4","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/girl4.png"}],["girl5",{"name":"女生5","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/girl5.png"}],["curl2",{"name":"捲髮2","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/curl2.png"}],["dog1",{"name":"狗狗1","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/dog1.png"}],["dog2",{"name":"狗狗2","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/dog2.png"}],["dog3",{"name":"狗狗3","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/dog3.png"}],["dog4",{"name":"狗狗4","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/dog4.png"}],["avatar_rabbit_hoodie",{"name":"兔兔帽T","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/avatar_rabbit_hoodie.png"}],["avatar_koala_hoodie",{"name":"無尾熊帽T","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/avatar_koala_hoodie.png"}],["avatar_unicorn_cape",{"name":"獨角獸斗篷","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/avatar_unicorn_cape.png"}],["avatar_boy_star_hat",{"name":"星星帽男孩","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/avatar_boy_star_hat.png"}],["avatar_turtle",{"name":"小烏龜","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/avatar_turtle.png"}],["avatar_girl_bow",{"name":"蝴蝶結女孩","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/avatar_girl_bow.png"}],["avatar_panda_hoodie",{"name":"熊貓帽T","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/avatar_panda_hoodie.png"}],["avatar_fox_blue_hat",{"name":"藍帽狐狸","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/avatar_fox_blue_hat.png"}],["avatar_leopard_gecko",{"name":"豹紋守宮","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/avatar_leopard_gecko.png"}],["avatar_blue_tongue_skink",{"name":"藍舌石龍子","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/avatar_blue_tongue_skink.png"}],["avatar_bearded_dragon",{"name":"鬆獅蜥","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/avatar_bearded_dragon.png"}],["avatar_hamster_hoodie",{"name":"倉鼠帽T","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/avatar_hamster_hoodie.png"}],["avatar_green_iguana",{"name":"綠鬣蜥","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/avatar_green_iguana.png"}],["avatar_corn_snake",{"name":"玉米蛇","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/avatar_corn_snake.png"}],["avatar_dragon_purple_robe",{"name":"紫袍小龍","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/avatar_dragon_purple_robe.png"}],["avatar_penguin_hoodie",{"name":"企鵝帽T","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/lobby/assets/avatars/base/avatar_penguin_hoodie.png"}],["flat_v",{"name":"2D 小V老師","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/plaza/icons145/0.webp"}],["world_v",{"name":"3D 小V老師","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/plaza/icons145/12.webp"}],["flat_girl",{"name":"2D 唱跳姐姐","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/plaza/icons145/1.webp"}],["world_girl",{"name":"3D 唱跳姐姐","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/plaza/icons145/13.webp"}],["flat_blue",{"name":"2D 氣球姐姐","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/plaza/icons145/2.webp"}],["world_blue",{"name":"3D 氣球姐姐","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/plaza/icons145/14.webp"}],["flat_dada",{"name":"2D Dada","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/plaza/icons145/3.webp"}],["world_dada",{"name":"3D Dada","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/plaza/icons145/15.webp"}],["flat_eva",{"name":"2D Eva","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/plaza/icons145/4.webp"}],["world_eva",{"name":"3D Eva","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/plaza/icons145/16.webp"}],["flat_koko",{"name":"2D Koko","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/plaza/icons145/5.webp"}],["world_koko",{"name":"3D Koko","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/plaza/icons145/17.webp"}],["flat_jb",{"name":"2D JB","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/plaza/icons145/6.webp"}],["world_jb",{"name":"3D JB","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/plaza/icons145/18.webp"}],["flat_may",{"name":"2D May","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/plaza/icons145/7.webp"}],["world_may",{"name":"3D May","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/plaza/icons145/19.webp"}],["isle_scorpio",{"name":"派對島 蠍子小V","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/plaza/icons145/8.webp"}],["isle_scorpion",{"name":"派對島 蠍子怪","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/plaza/icons145/9.webp"}],["isle_orange",{"name":"派對島 橘子怪","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/plaza/icons145/10.webp"}],["isle_orange_king",{"name":"派對島 橘子王","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/plaza/icons145/11.webp"}],["xiaov_base",{"name":"小V","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/classic/universe/rhythm/assets/avatars/xiaov_base.png"}],["dance_sister_01",{"name":"唱跳姐姐","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/classic/universe/rhythm/assets/avatars/dance_sister_01.png"}],["balloon_sister_01",{"name":"氣球姐姐 1","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/classic/universe/rhythm/assets/avatars/balloon_sister_01.png"}],["balloon_sister_02",{"name":"氣球姐姐 2","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/classic/universe/rhythm/assets/avatars/balloon_sister_02.png"}],["balloon_brother_01",{"name":"氣球哥哥 1","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/classic/universe/rhythm/assets/avatars/balloon_brother_01.png"}],["balloon_brother_02",{"name":"氣球哥哥 2","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/classic/universe/rhythm/assets/avatars/balloon_brother_02.png"}],["balloon_brother_03",{"name":"氣球哥哥 3","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/classic/universe/rhythm/assets/avatars/balloon_brother_03.png"}],["bubble_brother_01",{"name":"泡泡哥哥","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/classic/universe/rhythm/assets/avatars/bubble_brother_01.png"}],["xiaov_special",{"name":"小V 特別版","url":"https://balloon-v-universe.sunlitgnat34.chatgpt.site/classic/universe/rhythm/assets/avatars/xiaov_special.png"}]]);
+async function album146(pid){
+ try{
+ const a=await extra74("only=looks&id="+encodeURIComponent(pid));
+ return Array.isArray(a.chosen)&&Array.isArray(a.island)?a:null;
+ }catch{return null}
+}
+function show146(o,a){
+ if(!a)return {...o,displayAvatarName:'收藏尚未同步',displayAvatarImage:'',displayAvatarKey:'—'};
+ const f=faces146.get(a.portrait);
+ return f?{...o,displayAvatarName:f.name,displayAvatarImage:f.url,displayAvatarKey:a.portrait}:o
+}
+function collection146(c,a){
+ const el=$("pCollEquipped");
+ if(!a){el.textContent="新頭像尚未同步，請重新查詢。下表只列經典收藏。";return}
+ const current=a.portrait||c.equipped.displayAvatarKey||c.equipped.baseAvatarKey;
+ const credit=g=>a.rounds-a.chosen.filter(k=>k.startsWith(g+"_")).length;
+ const label=faces146.get(current)?.name||c.avatars.find(x=>x.avatarKey===current)?.name||current;
+ el.textContent="目前裝備　"+label+"　｜　累計 "+a.rounds+" 場（派對島 "+a.islands+" 場）　｜　自選剩餘　2D × "+credit("flat")+"　3D × "+credit("world");
+ const list=document.createElement("div");list.style.cssText="display:flex;gap:10px;flex-wrap:wrap;margin:8px 0";
+ for(const k of new Set([current,...a.chosen,...a.island])){
+ const f=faces146.get(k);if(!f)continue;
+ const card=document.createElement("span"),img=new Image();img.width=42;img.height=42;img.alt=f.name;img.src=f.url;img.style.cssText="border-radius:50%;vertical-align:middle";
+ card.append(img,(k===current?" ✓ ":" ")+f.name);list.append(card)
+ }
+ el.append(list);
+}
 function resultCard(r) {
   const b = document.createElement("button"); b.type = "button"; b.className = "pcard"; b.dataset.pick = r.playerId;
   const i1 = document.createElement("img"); i1.className = "ava"; i1.alt = "身份頭像"; setImg(i1, r.baseAvatarImage);
@@ -263,7 +298,8 @@ function fillSummary(o) {
 async function loadOverview() {
   const t = sel.token, pid = sel.playerId, n = nextSeq("overview");
   try {
-    const o = await api("GET", `/v1/admin/players/${enc(pid)}/overview`);
+    const [raw,look]=await Promise.all([api("GET", `/v1/admin/players/${enc(pid)}/overview`),album146(pid)]);
+    const o=raw.mode==="trial"?raw:show146(raw,look);
     if (!live(t) || !lastSeq("overview", n)) return;
     sel.overview = o;
     fillSummary(o);
@@ -274,7 +310,7 @@ async function loadOverview() {
       ["目前稱號", o.titleName || "未裝備"], ["建立時間", fmt(o.createdAt)], ["V幣餘額", `${o.wallet.balance}（${o.wallet.transactions} 筆交易）`],
       ["成績", `共 ${o.scores.total} 筆：已接受 ${o.scores.accepted}、待審核 ${o.scores.pending_review}、已拒絕 ${o.scores.rejected}`],
       ["各遊戲成績筆數", Object.entries(o.scores.byGame || {}).map(([g, n]) => `${GAME[g] || g} ${n}`).join("、") || "無"],
-      ["收藏", `稱號 ${o.collection.titles} 個、展示頭像 ${o.collection.avatars} 個`], ["資料模式", o.mode === "trial" ? "🧪 試營運資料（trial/）" : o.mode === "on" ? "正式資料" : "正式寫入關閉"]]
+      ["收藏", `稱號 ${o.collection.titles} 個、經典頭像 ${o.collection.avatars} 個${look&&o.mode!=="trial"?"、自選與派對島 "+(look.chosen.length+look.island.length)+" 個、基本 33 個":""}`], ["資料模式", o.mode === "trial" ? "🧪 試營運資料（trial/）" : o.mode === "on" ? "正式資料" : "正式寫入關閉"]]
       .forEach(([k, v]) => { const tr = document.createElement("tr"); const th = document.createElement("th"); th.textContent = k; tr.appendChild(th); cell(tr, v, "wrap"); tb.appendChild(tr); });
     const bt = tbody("pBestTable"); bt.textContent = "";
     if (!o.bests.length) { const tr = document.createElement("tr"); cell(tr, "還沒有已接受的正式成績").colSpan = 4; bt.appendChild(tr); }
@@ -325,11 +361,12 @@ async function loadPlayerLedger() {
 async function loadPlayerCollection() {
   const t = sel.token, pid = sel.playerId, n = nextSeq("coll"); if (!pid) return;
   try {
-    const c = await api("GET", `/v1/admin/collections/${enc(pid)}`);
+    const [c,look]=await Promise.all([api("GET", `/v1/admin/collections/${enc(pid)}`),album146(pid)]);
     if (!live(t) || !lastSeq("coll", n) || c.playerId !== sel.playerId) return;
     clearBody("pCollTable"); clearBody("pGrantTable");
-    setStatus("pCollStatus", "ok", (c.mode === "trial" ? "🧪 試營運資料｜" : "") + `稱號 ${c.titles.length} 個、展示頭像 ${c.avatars.length} 個`);
+    setStatus("pCollStatus", "ok", (c.mode === "trial" ? "🧪 試營運資料｜" : "") + `稱號 ${c.titles.length} 個、經典頭像 ${c.avatars.length} 個${look&&c.mode!=="trial"?"、自選與派對島 "+(look.chosen.length+look.island.length)+" 個、基本 33 個":""}`);
     $("pCollEquipped").textContent = `目前裝備：稱號「${c.equipped.titleName || "未裝備"}」｜展示頭像 ${c.equipped.displayAvatarKey}（身份頭像 ${c.equipped.baseAvatarKey}，固定不變）`;
+    if(c.mode!=="trial"){const info=$("pCollEquipped").textContent.split("｜")[0];collection146(c,look);$("pCollEquipped").prepend(info+" ｜ ")}
     const tb = tbody("pCollTable");
     c.titles.forEach((x) => { const s0 = (c.sources.titles[x.titleKey] || {}).source || {}; const tr = document.createElement("tr"); [KIND.title, x.name, x.titleKey, GAME[x.gameId] || x.gameId, fmt(x.unlockedAt), (SRC[s0.type] || s0.type || "") + (s0.submissionId ? " " + s0.submissionId : "")].forEach((v) => cell(tr, v)); tb.appendChild(tr); });
     c.avatars.forEach((x) => { const s0 = (c.sources.avatars[x.avatarKey] || {}).source || {}; const tr = document.createElement("tr"); [KIND.avatar, x.name, x.avatarKey, "", fmt(x.unlockedAt), (SRC[s0.type] || s0.type || "") + (s0.submissionId ? " " + s0.submissionId : "") + (s0.note ? "｜" + s0.note : "")].forEach((v) => cell(tr, v)); tb.appendChild(tr); });
